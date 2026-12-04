@@ -58,6 +58,20 @@
         "--no-open"
       ],
       "port": 3033
+    },
+    {
+      "name": "3-body-problem-before-s2-recut",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "/Users/keremk/.claude/plugins/cache/hyperframes/hyperframes/0.9.99/skills/hyperframes/scripts/plugin-cli.mjs",
+        "preview",
+        "/Users/keremk/Projects/aitinkerbox/previously-content/videos/3-body-problem/before-s2/recut",
+        "--port",
+        "3034",
+        "--foreground",
+        "--no-open"
+      ],
+      "port": 3034
     }
   ]
 }
