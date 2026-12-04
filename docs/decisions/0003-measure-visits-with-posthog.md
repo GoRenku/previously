@@ -72,7 +72,19 @@ cookieless page views, which left visitors no way to stop all counting.
 
 This follows the conditions regulators set for audience measurement without
 consent (CNIL: measurement only, for this site only, anonymous statistics,
-no tracking across sites, a way to object). It is not legal advice: check
-PostHog's data processing agreement says PostHog will not reuse the data,
-and have a lawyer confirm the exemption for the countries visitors come
-from.
+no tracking across sites, a way to object, and no reuse of the data by the
+provider). It is not legal advice; a lawyer should confirm the exemption for
+the countries visitors come from.
+
+Reuse by PostHog, checked 2026-12-04:
+- PostHog's Terms (section 5) let it use customer data to develop its
+  products and train its own models unless the organization opts out. The
+  organization's "Internal AI training" setting is **off** (EU cloud default).
+- PostHog's DPA (section 2.5) forbids using personal data for anything but
+  providing the service, but it binds only once generated and signed under
+  Organization → Legal documents. **None is signed yet**; until it is, the
+  no-reuse condition rests on the training setting alone.
+- "Enable PostHog features that use third-party AI services" is on (PostHog
+  AI chat and the MCP). PostHog says that data is not used to train
+  third-party models.
+- The project discards client IP data (`anonymize_ips`).
