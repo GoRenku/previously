@@ -4,6 +4,9 @@ Date: 2026-11-23
 
 Status: accepted
 
+Amended: 2026-12-04. Visitors who have not answered are now counted
+anonymously, and No sends nothing (see the amendment at the end).
+
 ## Context
 
 There was no way to see which shows people open, how far past the catch-up
@@ -53,3 +56,23 @@ Visitors who choose No count as new each day, so charts use sessions. The
 PostHog project setting "Cookieless server hash mode" must stay on, or those
 events are discarded. The privacy notice at `/privacy` must change whenever
 an event or property is added.
+
+## Amendment (2026-12-04): count until No
+
+Field research (Utz et al., CCS 2019) suggests half to three-quarters of
+visitors never answer a non-blocking banner, so counting only after an
+answer left most real visits out of the numbers. And No still sent
+cookieless page views, which left visitors no way to stop all counting.
+
+- **Not answered:** page views only, cookieless, cut down in `before_send`
+  to the page, show, section, item, referring domain and UTM tags, with
+  `$geoip_disable`. No page leaves, no events, nothing stored.
+- **No:** nothing is sent at all.
+- **Yes:** unchanged.
+
+This follows the conditions regulators set for audience measurement without
+consent (CNIL: measurement only, for this site only, anonymous statistics,
+no tracking across sites, a way to object). It is not legal advice: check
+PostHog's data processing agreement says PostHog will not reuse the data,
+and have a lawyer confirm the exemption for the countries visitors come
+from.

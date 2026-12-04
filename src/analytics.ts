@@ -2,16 +2,20 @@
  * Website analytics: the only file that talks to PostHog. Pages call
  * `trackPage` (from the router) and `track` (for a few deliberate events).
  *
- * Consent works like Latent Matinee's (docs/operations/analytics.md):
- * - no answer yet: PostHog is not loaded and nothing is sent or stored;
+ * Consent (docs/operations/analytics.md, ADR 0003):
+ * - no answer yet: page views are counted and nothing else. Nothing is
+ *   stored in the browser; PostHog tells a day's visits apart with a code it
+ *   computes on its servers and changes daily (`cookieless_mode: 'on_reject'`
+ *   with `opt_out_capturing_by_default`). `before_send` cuts each page view
+ *   down to `COUNT_PROPS`, so no browser, device, screen or click-id details
+ *   leave the page, and drops every other event;
  * - Yes: PostHog keeps a browser identifier in localStorage and receives
  *   page views, page-leave times and the events below;
- * - No: only the choice is stored. Page views and page-leave times are still
- *   counted, under PostHog's daily server-side code (`cookieless_mode:
- *   'on_reject'`), and no other event is sent.
+ * - No: nothing is sent. PostHog is not loaded, and if it already is,
+ *   `before_send` drops every event.
  *
- * PostHog is bundled (the slim, no-external build), loaded only after an
- * answer, so the CSP only needs `connect-src https://eu.i.posthog.com`.
+ * PostHog is bundled (the slim, no-external build) and loaded on demand, so
+ * the CSP only needs `connect-src https://eu.i.posthog.com`.
  */
 import type { PostHog } from 'posthog-js/dist/module.slim.no-external';
 
@@ -34,6 +38,23 @@ export interface Events {
   ai_link_copied: { app: string; what: 'link' | 'claude_code'; placement: 'home' | 'ask' };
   ask_searched: { show_id: string; results: number; suggested: boolean };
 }
+
+/**
+ * The only properties a page view keeps before a Yes: PostHog's own fields
+ * for counting (token, ids, time, library) and the page itself. Anything
+ * not listed, such as browser, device, screen, timezone, language, full
+ * referrer or ad click ids, is removed before sending.
+ */
+const COUNT_PROPS = new Set([
+  'token', 'distinct_id', '$device_id', '$session_id', '$window_id', '$pageview_id',
+  '$cookieless_mode', '$process_person_profile', '$is_identified', '$config_defaults',
+  '$lib', '$lib_version', '$insert_id', '$time', '$sent_at',
+  // PostHog computes the daily code from this and does not store it; without it the event is dropped.
+  '$raw_user_agent',
+  '$current_url', '$host', '$pathname', '$referring_domain', 'title',
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term',
+  'surface', 'section', 'show_id', 'item',
+]);
 
 let posthog: PostHog | null = null;
 let loading: Promise<PostHog> | null = null;
@@ -71,8 +92,23 @@ function load(): Promise<PostHog> {
       persistence: 'localStorage',
       person_profiles: 'identified_only',
       cookieless_mode: 'on_reject',
+      // Before an answer PostHog counts cookieless (its "declined" state); a
+      // Yes switches it to the browser identifier.
+      opt_out_capturing_by_default: true,
       before_send: (event) => {
-        if (event) event.properties.surface = 'previously';
+        if (!event) return null;
+        const choice = storedConsent();
+        if (choice === 'no') return null;
+        if (choice !== 'yes') {
+          if (event.event !== '$pageview') return null;
+          const kept: Record<string, unknown> = {};
+          for (const [k, v] of Object.entries(event.properties)) if (COUNT_PROPS.has(k)) kept[k] = v;
+          kept.$geoip_disable = true;
+          event.properties = kept as typeof event.properties;
+          delete event.$set;
+          delete event.$set_once;
+        }
+        event.properties.surface = 'previously';
         return event;
       },
     });
@@ -83,37 +119,47 @@ function load(): Promise<PostHog> {
 }
 
 function sendPage() {
-  if (posthog && page) posthog.capture('$pageview', page);
+  if (!posthog || !page) return;
+  // The episode a visitor is about to watch goes with page views after a Yes only.
+  const { up_next, ...counted } = page;
+  posthog.capture('$pageview', storedConsent() === 'yes' ? page : counted);
 }
 
-/**
- * Applies a choice. On a change PostHog switches between its identifier and
- * its daily code, so the current page view is sent again under the new state.
- */
-async function apply(choice: Consent, answeredNow: boolean) {
-  const ph = await load();
-  if (choice === 'yes') ph.opt_in_capturing(answeredNow ? undefined : { captureEventName: false });
-  else ph.opt_out_capturing();
-  sendPage();
-}
-
-/** Called once at startup: resumes an earlier answer, or asks. */
+/** Called once at startup: counts the visit (unless the answer was No) and asks if there is no answer. */
 export function startAnalytics() {
   if (started) return;
   started = true;
   const choice = storedConsent();
-  if (choice) void apply(choice, false);
-  else setBanner(true);
+  if (choice === null) setBanner(true);
+  if (choice === 'no') return;
+  void load().then((ph) => {
+    if (choice === 'yes') ph.opt_in_capturing({ captureEventName: false });
+    sendPage();
+  });
 }
 
+/**
+ * Stores an answer from the banner. The page in view was already counted
+ * before the answer, so it is sent again only when a Yes follows a No
+ * (nothing was sent for it then).
+ */
 export function choose(choice: Consent) {
+  const before = storedConsent();
   try {
     localStorage.setItem(CONSENT_KEY, choice);
   } catch {
     return;
   }
   setBanner(false);
-  void apply(choice, true);
+  if (choice === 'yes') {
+    void load().then((ph) => {
+      ph.opt_in_capturing();
+      if (before === 'no') sendPage();
+    });
+  } else if (posthog) {
+    // Removes PostHog's browser identifier; before_send drops everything from now on.
+    posthog.opt_out_capturing();
+  }
 }
 
 /** The router calls this on every location change, after the URL has changed. */

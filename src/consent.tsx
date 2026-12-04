@@ -32,7 +32,7 @@ function CookieBanner() {
   if (!open) return null;
   return (
     <aside className="cookie-banner" aria-label="Analytics choice">
-      <p>May we store an analytics identifier in your browser to learn which shows and sections people find useful? If you choose No, we still count your page visits, without storing anything in your browser. See our <Link to="/privacy">privacy notice</Link>.</p>
+      <p>We count page visits anonymously, without storing anything in your browser. May we also store an analytics identifier to learn which shows and sections people find useful? Choose No to turn analytics off completely. See our <Link to="/privacy">privacy notice</Link>.</p>
       <div className="cookie-actions">
         <button type="button" onClick={() => choose('no')}>No</button>
         <button type="button" className="yes" onClick={() => choose('yes')}>Yes</button>

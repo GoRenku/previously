@@ -1,6 +1,6 @@
 # Analytics
 
-Date: 2026-11-23
+Date: 2026-12-04
 
 Status: current
 
@@ -26,10 +26,10 @@ Previously's events carry `surface: 'previously'`.
 
 | Banner answer | What happens |
 | --- | --- |
-| Not answered | The banner shows. PostHog is not loaded. Nothing is sent or stored. |
-| Yes | PostHog stores a browser identifier in `localStorage` and receives page views, page-leave times and every event below. |
-| No | Only the choice is stored. PostHog receives page views and page-leave times under a code it computes on its servers and changes daily (`cookieless_mode: 'on_reject'`). |
-| Yes changed to No | PostHog deletes its identifier and switches to the No behaviour. |
+| Not answered | The banner shows. PostHog loads and counts page views only, under a code it computes on its servers and changes daily (`cookieless_mode: 'on_reject'` with `opt_out_capturing_by_default: true`). Nothing is stored in the browser. `before_send` keeps only the properties in `COUNT_PROPS` (page, show, section, item, referring domain, UTM tags and PostHog's own counting fields), sets `$geoip_disable`, and drops every other event, page leaves included. |
+| Yes | PostHog stores a browser identifier in `localStorage` and receives page views, page-leave times and every event below. The page in view when Yes is clicked was already counted, so it is not sent again. |
+| No | Nothing is sent. PostHog is not loaded on later visits, and on the page where No is clicked `before_send` drops everything. Only the choice is stored. |
+| Yes changed to No | PostHog deletes its identifier; nothing is sent from then on. |
 
 The choice is stored as `previously_analytics_consent`. **Analytics choice**
 in both footers reopens the banner. The PostHog project setting "Cookieless
@@ -37,7 +37,7 @@ server hash mode" must stay on.
 
 ## Page views
 
-Sent on every route change, for Yes and No visitors.
+Sent on every route change, for Yes visitors and visitors who have not answered. `up_next` goes only with a Yes.
 
 | Property | Values |
 | --- | --- |
