@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Dynamic spoiler scan: what users and LLMs ACTUALLY receive. For every position, fetches the
-// gated web payload and the MCP tool outputs, and flags reveal-ledger terms that show up
+// gated web payload (houses included) and the MCP tool outputs, and flags reveal-ledger terms that show up
 // before their reveal. Complements scripts/ledger-check.mjs (static) by also testing the gate.
 // Usage: node scripts/spoiler-scan.mjs <show> [baseUrl]   (server must be running)
 import { existsSync, readFileSync } from 'node:fs';
@@ -43,6 +43,7 @@ for (const next of positions) {
   sources['mcp:catch_me_up'] = await mcp('catch_me_up', { show: showId, up_next: next, depth: 'full' });
   sources['mcp:list_characters'] = await mcp('list_characters', { show: showId, up_next: next });
   sources['mcp:list_storylines'] = await mcp('list_storylines', { show: showId, up_next: next });
+  if (view.houses) sources['mcp:list_houses'] = await mcp('list_houses', { show: showId, up_next: next }); // houses.json: also in the web payload
   for (const c of view.characters.filter((x) => x.importance >= 2)) {
     sources[`mcp:get_character(${c.id})`] = await mcp('get_character', { show: showId, up_next: next, name: c.name });
   }

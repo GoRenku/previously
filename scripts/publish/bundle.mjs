@@ -32,6 +32,7 @@ export function bundleShow(id) {
   const eps = r('episodes.json');
   const sl = r('storylines.json');
   const theme = r('theme.json');
+  const houses = r('houses.json'); // optional
   return {
     meta: r('show.json'),
     theme: theme.vars ? theme : null,
@@ -44,5 +45,6 @@ export function bundleShow(id) {
     storylines: sl.storylines ?? [],
     questions: sl.questions ?? [],
     videos: r('videos.json').videos ?? [],
+    houses: Array.isArray(houses.houses) ? houses : null,
   };
 }
