@@ -220,5 +220,8 @@ export function CatchUp() {
 
 /** The header pill is short on a phone: a film series says "Part Three", not "Dune: Part Three (not yet released)". */
 function pillLabel(label: string, films: boolean) {
-  return films ? label.replace(/\s*\(.*\)$/, '').split(': ').pop()! : label;
+  if (films) return label.replace(/\s*\(.*\)$/, '').split(': ').pop()!;
+  // a trailing note such as "(not yet aired)" drops out on a phone, where the header has no room for it
+  const m = label.match(/^(.*?)(\s*\(.*\))$/);
+  return m ? <>{m[1]}<span className="pill-note">{m[2]}</span></> : label;
 }
