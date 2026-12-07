@@ -46,10 +46,12 @@ export function Storylines() {
       <div className="smap-wrap">
         <div className="smap" style={{ gridTemplateColumns: `minmax(170px, 250px) repeat(${eps.length}, minmax(24px, 1fr))` }}>
           <div className="smap-corner" />
-          {seasons.map((sn) => {
-            const n = eps.filter((e) => e.season === sn).length;
-            return <div key={sn} className="smap-season" style={{ gridColumn: `span ${n}` }}>{showUnits().short(sn)}</div>;
-          })}
+          {showUnits().films
+            ? <div className="smap-season" style={{ gridColumn: `span ${eps.length}` }}>Films</div>
+            : seasons.map((sn) => {
+              const n = eps.filter((e) => e.season === sn).length;
+              return <div key={sn} className="smap-season" style={{ gridColumn: `span ${n}` }}>{showUnits().short(sn)}</div>;
+            })}
           <div className="smap-corner" />
           {eps.map((e) => <Link key={e.code} to={`/show/${showId}/episodes/${e.code}`} className={`smap-ep ${e.number === 1 ? 'first' : ''}`} title={`${fmt(e.code)} · ${'title' in e ? e.title : ''}`}>{showUnits().films ? ROMAN[e.season] ?? e.season : e.number}</Link>)}
           {list.map((s) => (

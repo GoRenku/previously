@@ -47,7 +47,7 @@ export function ShowLayout() {
             <button className="pos-pill" onClick={() => setPicker(true)} title="Change where you're picking up">
               <span className="shield"><Icon.shield /></span>
               <span className="lbl">Up next</span>
-              <b>{view.position.nextUp ? fmt(view.position.nextUp) : view.position.nextUpLabel}</b>
+              <b>{pillLabel(view.position.nextUp ? fmt(view.position.nextUp) : view.position.nextUpLabel, u.films)}</b>
               <span className="change">Change</span>
             </button>
           )}
@@ -83,7 +83,9 @@ export function ShowLayout() {
       <footer className="footer">
         <div className="wrap footer-inner">
           <span>{theme.copy.footer ?? 'Previously — prototype.'} Spoiler-safe through {view?.position.through === 'S0E0' ? 'the premise' : fmt(view?.position.through ?? '')}.</span>
-          <span>Data & images: <a href="https://www.tvmaze.com" target="_blank" rel="noreferrer">TVmaze</a> (CC BY-SA) and others · Images © their owners · Not affiliated with {view?.meta.network ?? 'the network'}.</span>
+          <span>{u.films
+            ? <>Images: <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer">TMDB</a>, IMDb and others</>
+            : <>Data & images: <a href="https://www.tvmaze.com" target="_blank" rel="noreferrer">TVmaze</a> (CC BY-SA) and others</>} · Images © their owners · Not affiliated with {view?.meta.network ?? 'the network'}.</span>
           <PrivacyLinks />
         </div>
       </footer>
@@ -213,4 +215,9 @@ export function CatchUp() {
       </div>
     </div>
   );
+}
+
+/** The header pill is short on a phone: a film series says "Part Three", not "Dune: Part Three (not yet released)". */
+function pillLabel(label: string, films: boolean) {
+  return films ? label.replace(/\s*\(.*\)$/, '').split(': ').pop()! : label;
 }

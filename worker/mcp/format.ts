@@ -11,7 +11,8 @@ export const boundary = (v: GatedShow) => {
   const fmt = units(v.meta).code;
   const watched = p.through === 'S0E0' ? 'nothing yet' : `through ${fmt(p.through)}`;
   // Stated as data, not as commands (directory review rules); the behavioural rules live in the server instructions.
-  const coverage = p.through === 'S0E0' ? 'premise only' : `${fmt('S1E1')} – ${fmt(p.through)}`;
+  const coverage = p.through === 'S0E0' ? 'premise only'
+    : p.through === 'S1E1' ? fmt('S1E1') : `${fmt('S1E1')} – ${fmt(p.through)}`;
   return `[SPOILER BOUNDARY — ${v.meta.title}. User has watched ${watched}; up next: ${p.nextUpLabel}. This result covers ${coverage}. The user has not seen anything later; later events, names and identities are deliberately excluded.]`;
 };
 

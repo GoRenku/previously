@@ -165,8 +165,10 @@ function UpNext({ view, motif }: { view: GatedShow; motif: Motif }) {
     <div className="cu-next">
       <div className="cu-next-lock"><Locked motif={motif} label="" density={40} seed={11} /></div>
       <div>
-        <div className="kicker">Up next · {view.position.nextUp ? fmt(view.position.nextUp) : view.position.nextUpLabel.replace(/\s*\(.*\)$/, '')}</div>
-        <b>{ne?.title ? `“${ne.title}”` : view.position.nextUp ? fmt(view.position.nextUp) : "Hasn't aired yet"}</b>
+        {showUnits().films
+          ? <><div className="kicker">Up next</div><b>{ne?.title ?? view.position.nextUpLabel}</b></>
+          : <><div className="kicker">Up next · {view.position.nextUp ? fmt(view.position.nextUp) : view.position.nextUpLabel.replace(/\s*\(.*\)$/, '')}</div>
+            <b>{ne?.title ? `“${ne.title}”` : view.position.nextUp ? fmt(view.position.nextUp) : "Hasn't aired yet"}</b></>}
       </div>
     </div>
   );
