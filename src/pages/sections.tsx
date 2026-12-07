@@ -275,7 +275,7 @@ export function Ask() {
     if (view.questions.open[0]) s.push(view.questions.open[0].text);
     return s;
   }, [view]);
-  const link = (h: SearchHit) => h.kind === 'character' ? `/show/${showId}/characters/${h.id}` : h.kind === 'episode' ? `/show/${showId}/episodes/${h.id}` : h.kind === 'storyline' ? `/show/${showId}/storylines#${h.id}` : h.kind === 'world' ? `/show/${showId}/world` : `/show/${showId}`;
+  const link = (h: SearchHit) => h.kind === 'character' ? `/show/${showId}/characters/${h.id}` : h.kind === 'episode' ? `/show/${showId}/episodes/${h.id}` : h.kind === 'storyline' ? `/show/${showId}/storylines#${h.id}` : h.kind === 'world' ? `/show/${showId}/world` : h.kind === 'house' ? `/show/${showId}/houses#h-${h.id}` : `/show/${showId}`;
 
   return (
     <div className="page">
@@ -311,6 +311,7 @@ export function Ask() {
             <li><b>Who is this again?</b> Anyone you’ve met, as of your episode. <span className="ai-tool">get_character</span></li>
             <li><b>What happened in that episode?</b> Any episode you’ve seen. Ones you haven’t, it won’t tell you. <span className="ai-tool">get_episode</span></li>
             <li><b>Remind me about…</b> Storylines, places, and anything else that has come up. <span className="ai-tool">list_storylines · lookup · search</span></li>
+            {!!view.houses?.houses.length && <li><b>Who's at war with whom?</b> The {view.houses.label.toLowerCase()}, their members and history, alliances and family ties. <span className="ai-tool">list_houses</span></li>}
           </ul>
         </div>
       </div>

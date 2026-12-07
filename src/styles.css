@@ -120,7 +120,9 @@ img { display: block; max-width: 100%; }
 .pos-pill b { font-family: var(--font-mono); font-weight: 500; letter-spacing: .02em; }
 .pos-pill .chev { opacity: .5; }
 .pos-pill .change { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-@media (max-width: 520px) { .pos-pill .lbl { display: none; } }
+@media (max-width: 520px) { .pos-pill .lbl, .pos-pill .pill-note { display: none; } }
+/* a film label ("Part Three") is longer than an episode code: tighten so the header fits a 375 px phone */
+@media (max-width: 420px) { .header-inner { gap: 10px; } .pos-pill { gap: 6px; padding-left: 10px; } .pos-pill .shield { display: none; } }
 
 /* ── buttons & chips ── */
 .btn {

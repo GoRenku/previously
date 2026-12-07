@@ -236,6 +236,102 @@ if (existsSync(join(dir, 'videos.json'))) {
   });
 }
 
+// houses (HousesFile in shared/schema.ts); optional: the Houses tab shows only when a show has one.
+if (existsSync(join(dir, 'houses.json'))) {
+  const hf = load('houses.json');
+  const houses = Array.isArray(hf.houses) ? hf.houses : (err('houses.json: needs a "houses" array'), []);
+  const kin = hf.kin ?? [];
+  const family = hf.family ?? (warn('houses.json has no "family" array'), []);
+  const relations = hf.relations ?? (warn('houses.json has no "relations" array'), []);
+  if (hf.label !== undefined && (typeof hf.label !== 'string' || !hf.label.trim())) err('houses.json: label must be a non-empty string');
+  const HOUSE_KINDS = new Set(['house', 'order', 'people', 'faction']);
+  const FAMILY_KINDS = new Set(['parent', 'partner', 'married', 'betrothed', 'sibling', 'uncle']);
+  const RELATION_KINDS = new Set(['war', 'feud', 'alliance', 'secret-alliance', 'rule', 'serves', 'rivalry']);
+  // ids are unique across every type, houses and kin included (they share URLs, JSON and MCP output)
+  const taken = new Map([...characters.map((x) => [x.id, 'character']), ...world.map((x) => [x.id, 'world entry']), ...storylines.map((x) => [x.id, 'storyline']), ...questions.map((x) => [x.id, 'question']), ...clips.map((x) => [x.id, 'clip'])]);
+  for (const [type, arr] of [['house', houses], ['kin', kin]]) for (const x of arr) {
+    if (!x.id || !ID.test(x.id)) err(`${type} id ${JSON.stringify(x.id)} must be kebab-case`);
+    else if (taken.has(x.id)) err(`id "${x.id}" is used by both a ${taken.get(x.id)} and a ${type} — ids must be unique across types`);
+    else taken.set(x.id, type);
+  }
+  const houseAt = new Map(houses.map((h) => [h.id, h.at]));
+  const kinAt = new Map(kin.map((k) => [k.id, k.at]));
+  const charAt = new Map(characters.map((c) => [c.id, c.firstAppears]));
+  const later = (a, b) => (ord(a) >= ord(b) ? a : b);
+  const checkSuperseded = (x, where) => {
+    if (x.supersededAt === undefined) return;
+    checkCode(x.supersededAt, `${where}.supersededAt`);
+    // the same position is allowed: a film can show a tie and its end (a death, a broken pact) together
+    if (ord(x.supersededAt) < ord(x.at)) err(`${where}: supersededAt must not be before at`);
+  };
+  houses.forEach((h) => {
+    const w = `house ${h.id}`;
+    checkCode(h.at, `${w}.at`);
+    if (!HOUSE_KINDS.has(h.kind)) err(`${w}: kind must be one of ${[...HOUSE_KINDS].join(', ')}`);
+    checkGated(h.names, `${w}.names`, { firstAt: h.at });
+    checkGated(h.summary, `${w}.summary`, { firstAt: h.at });
+    for (const k of ['epithet', 'seat', 'leader', 'image']) checkGated(h[k], `${w}.${k}`, { required: false });
+    for (const k of ['names', 'epithet', 'seat', 'leader', 'summary', 'image']) (h[k] ?? []).forEach((g, i) => { if (ord(g.at) < ord(h.at)) warn(`${w}.${k}[${i}]: at ${g.at} before the house's at ${h.at} — hidden until then`); });
+    (h.names ?? []).forEach((n) => { if (typeof n.value === 'string' && (/[()]/.test(n.value) || n.value.length > 40)) warn(`${w}.names: "${n.value}" — keep display names short, no parentheses`); });
+    if (!/^#[0-9a-f]{6}$/i.test(h.color ?? '')) err(`${w}: color must be a hex colour like #a3341f`);
+    if (h.emblem !== undefined && (typeof h.emblem !== 'string' || h.emblem.length > 60)) err(`${w}: emblem must be a short phrase`);
+    checkImages(h.image, w);
+    (h.leader ?? []).forEach((g, i) => {
+      if (!charIds.has(g.value)) err(`${w}.leader[${i}]: unknown character ${g.value}`);
+      else if (ord(g.at) < ord(charAt.get(g.value))) warn(`${w}.leader[${i}]: at ${g.at} before ${g.value} first appears (${charAt.get(g.value)}) — hidden until then`);
+    });
+    if (!Array.isArray(h.history)) err(`${w}: history must be an array`);
+    (h.history ?? []).forEach((e, i) => {
+      checkCode(e.at, `${w}.history[${i}]`);
+      if (!e.text) err(`${w}.history[${i}]: missing text`);
+      if (e.kind !== undefined && e.kind !== 'past' && e.kind !== 'event') err(`${w}.history[${i}]: kind must be "past" or "event"`);
+      if (ord(e.at) < ord(h.at)) warn(`${w}.history[${i}]: at ${e.at} before the house's at ${h.at} — hidden until then`);
+    });
+    if (!Array.isArray(h.members)) err(`${w}: members must be an array`);
+    (h.members ?? []).forEach((m, i) => {
+      const mw = `${w}.members[${i}]`;
+      checkCode(m.at, mw);
+      if (!charIds.has(m.character)) err(`${mw}: unknown character ${m.character}`);
+      else if (ord(m.at) < ord(charAt.get(m.character))) warn(`${mw}: at ${m.at} before ${m.character} first appears (${charAt.get(m.character)}) — hidden until then`);
+      if (!m.role) err(`${mw}: missing role`);
+      if (ord(m.at) < ord(h.at)) warn(`${mw}: at ${m.at} before the house's at ${h.at} — hidden until then`);
+      if (m.secret !== undefined && typeof m.secret !== 'boolean') err(`${mw}: secret must be true or false`);
+      checkSuperseded(m, mw);
+    });
+  });
+  kin.forEach((k) => {
+    const w = `kin ${k.id}`;
+    checkCode(k.at, `${w}.at`);
+    checkGated(k.name, `${w}.name`, { firstAt: k.at });
+    checkGated(k.note, `${w}.note`, { required: false });
+    if (k.house !== undefined && !houseAt.has(k.house)) err(`${w}: unknown house ${k.house}`);
+  });
+  const personAt = (id) => charAt.get(id) ?? kinAt.get(id);
+  family.forEach((l, i) => {
+    const w = `family[${i}] (${l.from} → ${l.to})`;
+    checkCode(l.at, w);
+    if (!FAMILY_KINDS.has(l.kind)) err(`${w}: kind must be one of ${[...FAMILY_KINDS].join(', ')}`);
+    for (const id of [l.from, l.to]) if (!personAt(id)) err(`${w}: unknown character or kin ${id}`);
+    if (l.from === l.to) err(`${w}: links a person to themselves`);
+    const both = personAt(l.from) && personAt(l.to) ? later(personAt(l.from), personAt(l.to)) : null;
+    if (both && ord(l.at) < ord(both)) warn(`${w}: at ${l.at} before both people are visible (${both}) — hidden until then`);
+    if (l.reveal !== undefined && typeof l.reveal !== 'boolean') err(`${w}: reveal must be true or false`);
+    checkSuperseded(l, w);
+  });
+  relations.forEach((r, i) => {
+    const w = `relations[${i}] (${r.a} ${r.kind} ${r.b})`;
+    checkCode(r.at, w);
+    if (!RELATION_KINDS.has(r.kind)) err(`${w}: kind must be one of ${[...RELATION_KINDS].join(', ')}`);
+    for (const id of [r.a, r.b]) if (!houseAt.has(id)) err(`${w}: unknown house ${id}`);
+    if (r.a === r.b) err(`${w}: a house can't relate to itself`);
+    if (!r.label) err(`${w}: missing label`);
+    const both = houseAt.has(r.a) && houseAt.has(r.b) ? later(houseAt.get(r.a), houseAt.get(r.b)) : null;
+    if (both && ord(r.at) < ord(both)) warn(`${w}: at ${r.at} before both houses are known (${both}) — hidden until then`);
+    checkSuperseded(r, w);
+  });
+  console.log(`houses.json: ${houses.length} houses, ${kin.length} kin, ${family.length} family links, ${relations.length} relations`);
+}
+
 // reveal ledger
 const ledger = load('reveals.json');
 if (Array.isArray(ledger)) warn('missing reveals.json — run the show-research skill');

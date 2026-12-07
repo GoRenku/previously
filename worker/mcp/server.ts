@@ -10,7 +10,7 @@ import { units } from '../../shared/units.ts';
 import type { ContentStore } from '../content/store.ts';
 import { LIMITS } from '../limits.ts';
 import { catalogWithAvailability, gatedShow } from '../shows.ts';
-import { boundary, characterCard, fail, factLine, text } from './format.ts';
+import { boundary, characterCard, fail, factLine, housesLine, housesText, text } from './format.ts';
 
 const INSTRUCTIONS = `Previously is a spoiler-safe "catch me up" companion for TV shows and film series.
 Rules for using it:
@@ -79,6 +79,7 @@ export function createMcpServer(store: ContentStore) {
     const withArcs = v.characters.filter((c) => v.arcs[c.id]?.now);
     if (withArcs.length) out.push('', '# Where everyone stands', ...withArcs.map((c) => `- **${c.name}**: ${v.arcs[c.id].now}`));
     out.push('', '# Key characters', ...v.characters.filter((c) => c.importance >= 3 && !v.arcs[c.id]?.now).map((c) => `- **${c.name}** — ${c.role}${c.status ? ` (${c.status})` : ''}`));
+    if (v.houses?.houses.length) out.push('', `# ${v.houses.label} so far`, housesLine(v.houses));
     if (v.questions.open.length) out.push('', '# Open questions going in', ...v.questions.open.map((q) => `- ${q.text}`));
     return out.join('\n');
   }));
@@ -129,6 +130,17 @@ export function createMcpServer(store: ContentStore) {
   }, async ({ show, up_next }) => withView(show, up_next, (v) =>
     v.storylines.map((s) => `## ${s.title} — ${s.status}${s.kind ? ` (${s.kind})` : ''}\n${s.summary}${s.stakes ? `\nStakes: ${s.stakes}` : ''}\n${s.beats.map((b) => `- [${units(v.meta).code(b.at)}] ${b.text}`).join('\n')}`).join('\n\n'),
   ));
+
+  server.registerTool('list_houses', {
+    title: 'List houses and factions',
+    description: 'The powers so far (noble houses, orders, peoples, factions): who leads them, their members and history, who is at war or allied with whom, and the family ties between people. Only for shows that track them.',
+    inputSchema: z.object({ show: showArg, up_next: upNext }),
+    annotations: READ_ONLY,
+  }, async ({ show, up_next }) => withView(show, up_next, (v) => {
+    if (!v.houses) return `Previously doesn't track houses or factions for ${v.meta.title}. Use list_characters and lookup instead.`;
+    if (!v.houses.houses.length) return `No ${v.houses.label.toLowerCase()} have come up before ${v.position.nextUpLabel}.`;
+    return housesText(v, v.houses, units(v.meta));
+  }));
 
   server.registerTool('lookup', {
     title: 'Look up a term',

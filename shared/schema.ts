@@ -246,6 +246,85 @@ export interface RevealLedger {
   never?: string[]; // terms that should never appear (e.g. names only in press material)
 }
 
+/**
+ * houses.json — optional: a show's powers (noble houses, orders, peoples, factions), its family
+ * trees, and who is at war or allied with whom. Every item carries `at` like everything else;
+ * the gate (shared/spoilers.ts) drops members, links and relations that name anyone not yet visible.
+ */
+export interface HousesFile {
+  /** What the show calls them, for the tab and headings: "Houses", "Realms", "Factions". */
+  label?: string;
+  houses: House[];
+  /** People on the family trees who are not characters (never seen or named, only spoken of). */
+  kin?: Kin[];
+  family: FamilyLink[];
+  relations: HouseRelation[];
+}
+
+export type HouseKind = 'house' | 'order' | 'people' | 'faction';
+
+export interface House {
+  id: string; // spoiler-safe kebab id, like every id
+  at: EpCode; // when the viewer first learns it exists
+  kind: HouseKind;
+  names: Gated<string>[]; // "House Varr"
+  epithet?: Gated<string>[]; // one line: "Lords of the Salt Isles"
+  seat?: Gated<string>[]; // "Gull Rock", later "the Old Keep"
+  color: string; // hex; the house's own colour (banner, uniform)
+  emblem?: string; // short words for the sigil: "a grey gull"; drawn as text, not an image
+  image?: Gated<ImageRef>[]; // optional: a still of the house's world or banner (same rules as world images)
+  leader?: Gated<string>[]; // a character id
+  summary: Gated<string>[]; // 2–4 sentences: who they are and where they stand, as of that position; each version stands alone
+  history: HistoryEntry[]; // the house's past and its turns, in story order
+  members: HouseMember[];
+}
+
+export interface HistoryEntry {
+  at: EpCode; // when the viewer learns it
+  when?: string; // in-world time as the show says it: "Eighty years ago", "The night of the storm"
+  text: string; // one or two sentences
+  kind?: 'past' | 'event'; // 'past' = backstory told on screen; 'event' = something that happens on screen
+}
+
+export interface HouseMember {
+  at: EpCode; // when the viewer learns this person belongs to it
+  character: string; // character id (must be visible too, or the member is dropped)
+  role: string; // "Duke", "Heir", "Weapons master"
+  supersededAt?: EpCode; // left, died out of it, or revealed to be something else: shown as former from then on
+  secret?: boolean; // a hidden membership the viewer knows of (e.g. a spy): shown with a mark
+}
+
+export interface Kin {
+  id: string; // kebab id, spoiler-safe
+  at: EpCode;
+  name: Gated<string>[]; // as the show says it: "Aldo's father"
+  note?: Gated<string>[]; // "Built the sea wall"
+  house?: string; // house id, for colour
+}
+
+export type FamilyKind = 'parent' | 'partner' | 'married' | 'betrothed' | 'sibling' | 'uncle';
+
+export interface FamilyLink {
+  at: EpCode; // when the viewer learns this tie
+  kind: FamilyKind;
+  from: string; // parent / uncle / either partner (character or kin id)
+  to: string; // child / nephew / the other partner
+  label?: string; // optional wording: "Never married", "Nephew"
+  supersededAt?: EpCode; // e.g. a betrothal broken
+  reveal?: boolean; // a tie the story hid and then revealed: the page highlights it at its own position
+}
+
+export type RelationKind = 'war' | 'feud' | 'alliance' | 'secret-alliance' | 'rule' | 'serves' | 'rivalry';
+
+export interface HouseRelation {
+  at: EpCode;
+  a: string; // house id
+  b: string; // house id
+  kind: RelationKind;
+  label: string; // one line from a's side, true as of `at`: "Old enemies"; for rule/serves, a rules or serves b
+  supersededAt?: EpCode;
+}
+
 /** The full, ungated dataset for a show (server-side only — never ship to the browser). */
 export interface ShowData {
   meta: ShowMeta;
@@ -257,4 +336,6 @@ export interface ShowData {
   storylines: Storyline[];
   questions: Question[];
   clips: Clip[];
+  /** From `houses.json`, when the show has one. */
+  houses?: HousesFile | null;
 }

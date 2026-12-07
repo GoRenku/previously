@@ -63,6 +63,7 @@ export function ShowLayout() {
               <NavLink end to={`/show/${id}`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>Catch up</NavLink>
               <NavLink to={`/show/${id}/characters`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>Characters<span className="count">{ctx.view.characters.length}</span></NavLink>
               <NavLink to={`/show/${id}/storylines`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>Storylines<span className="count">{ctx.view.storylines.length}</span></NavLink>
+              {!!ctx.view.houses?.houses.length && <NavLink to={`/show/${id}/houses`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>{ctx.view.houses.label}<span className="count">{ctx.view.houses.houses.length}</span></NavLink>}
               <NavLink to={`/show/${id}/episodes`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>{u.films ? 'Films' : 'Episodes'}</NavLink>
               <NavLink to={`/show/${id}/world`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>World<span className="count">{ctx.view.world.length}</span></NavLink>
               <NavLink to={`/show/${id}/videos`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>Videos<span className="count">{ctx.view.clips.length + ctx.view.recaps.length}</span></NavLink>
@@ -219,5 +220,8 @@ export function CatchUp() {
 
 /** The header pill is short on a phone: a film series says "Part Three", not "Dune: Part Three (not yet released)". */
 function pillLabel(label: string, films: boolean) {
-  return films ? label.replace(/\s*\(.*\)$/, '').split(': ').pop()! : label;
+  if (films) return label.replace(/\s*\(.*\)$/, '').split(': ').pop()!;
+  // a trailing note such as "(not yet aired)" drops out on a phone, where the header has no room for it
+  const m = label.match(/^(.*?)(\s*\(.*\))$/);
+  return m ? <>{m[1]}<span className="pill-note">{m[2]}</span></> : label;
 }

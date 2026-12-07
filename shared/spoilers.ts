@@ -4,8 +4,8 @@
  * (not to the browser, not to an LLM via MCP).
  */
 import type {
-  ArcBeat, BeatKind, Character, CharacterArc, Clip, EpCode, Episode, Fact, Gated, ImageRef, Question, SeasonRecap,
-  ShowData, ShowMeta, Storyline, WorldEntry,
+  ArcBeat, BeatKind, Character, CharacterArc, Clip, EpCode, Episode, Fact, FamilyKind, Gated, HouseKind, HousesFile, ImageRef, Question,
+  RelationKind, SeasonRecap, ShowData, ShowMeta, Storyline, WorldEntry,
 } from './schema.ts';
 import type { ShowVideo } from './content.ts';
 import { filmNumber, units } from './units.ts';
@@ -119,7 +119,22 @@ export interface GatedShow {
   /** Our catch-up videos, published ones only: open when every episode they cover is seen, else locked (no YouTube id). */
   recaps: GRecap[];
   redirects: Record<string, string>; // merged character ids → surviving id
+  /** From houses.json: the powers, family ties and relations visible at this position (null: the show has none). */
+  houses: GHouses | null;
 }
+
+/** An item that has ended or been reframed: only set once the viewer has reached `supersededAt`. */
+interface Former { former?: true; until?: EpCode }
+export interface GHouseMember extends Former { at: EpCode; character: string; role: string; secret?: true }
+export interface GHistory { at: EpCode; when?: string; text: string; kind?: 'past' | 'event' }
+export interface GHouse {
+  id: string; kind: HouseKind; at: EpCode; name: string; epithet?: string; seat?: string; color: string; emblem?: string;
+  image?: ImageRef; leader?: string; summary: string; history: GHistory[]; members: GHouseMember[];
+}
+export interface GKin { id: string; at: EpCode; name: string; note?: string; house?: string }
+export interface GFamilyLink extends Former { at: EpCode; kind: FamilyKind; from: string; to: string; label?: string; reveal?: true }
+export interface GRelation extends Former { at: EpCode; a: string; b: string; kind: RelationKind; label: string }
+export interface GHouses { label: string; houses: GHouse[]; kin: GKin[]; family: GFamilyLink[]; relations: GRelation[] }
 
 /** A catch-up video as a viewer sees it. It covers the episodes from `from` up to, not including, `upTo`. */
 export interface GRecap {
@@ -149,6 +164,57 @@ export function gateRecaps(videos: ShowVideo[] | undefined, episodes: Episode[],
       return { ...base, status: ord(v.upTo) === ord(nextLine) ? 'match' : 'open', youtubeId: v.youtubeId };
     })
     .sort((a, b) => ord(a.from) - ord(b.from) || ord(a.upTo) - ord(b.upTo));
+}
+
+/**
+ * Gate houses.json. A house shows once its `at` is seen, each Gated field at its latest visible
+ * version. History, members, kin, family links and relations show once their own `at` is seen, and
+ * a member, link or relation is dropped unless every id it names (character, kin, house) is visible
+ * here: a membership or a family tie is a spoiler no term check can see. `supersededAt` is sent
+ * only once it is seen (then the item is "former"); `reveal` only with its link. Character ids
+ * resolve through identity merges, so a tie to an alias shows on the true identity once merged.
+ */
+export function gateHouses(file: HousesFile | null | undefined, through: EpCode, visibleChars: Set<string>, resolve: (id: string) => string = (id) => id): GHouses | null {
+  if (!file?.houses) return null;
+  const former = (supersededAt: EpCode | undefined): Former => (supersededAt && seen(supersededAt, through) ? { former: true, until: supersededAt } : {});
+  const houseIds = new Set(file.houses.filter((h) => seen(h.at, through) && latest(h.names, through)).map((h) => h.id));
+  const kin: GKin[] = (file.kin ?? [])
+    .filter((k) => seen(k.at, through) && latest(k.name, through))
+    .map((k) => ({ id: k.id, at: k.at, name: latest(k.name, through)!, note: latest(k.note, through), house: k.house && houseIds.has(k.house) ? k.house : undefined }));
+  const kinIds = new Set(kin.map((k) => k.id));
+  const person = (id: string) => (kinIds.has(id) ? id : visibleChars.has(resolve(id)) ? resolve(id) : null);
+
+  const houses: GHouse[] = file.houses.filter((h) => houseIds.has(h.id)).map((h) => {
+    const members = new Map<string, GHouseMember>();
+    for (const m of h.members ?? []) {
+      const id = resolve(m.character);
+      if (!seen(m.at, through) || !visibleChars.has(id)) continue;
+      // one entry per person: a current membership wins over a former one, a later one over an earlier
+      const g: GHouseMember = { at: m.at, character: id, role: m.role, ...(m.secret ? { secret: true as const } : {}), ...former(m.supersededAt) };
+      const prev = members.get(id);
+      if (!prev || (prev.former && !g.former) || (!!prev.former === !!g.former && ord(g.at) >= ord(prev.at))) members.set(id, g);
+    }
+    const leader = latest(h.leader, through);
+    return {
+      id: h.id, kind: h.kind, at: h.at, name: latest(h.names, through)!, epithet: latest(h.epithet, through), seat: latest(h.seat, through),
+      color: h.color, emblem: h.emblem, image: latest(h.image, through),
+      leader: leader && visibleChars.has(resolve(leader)) ? resolve(leader) : undefined,
+      summary: latest(h.summary, through) ?? '',
+      history: (h.history ?? []).filter((e) => seen(e.at, through)).map((e) => ({ at: e.at, when: e.when, text: e.text, kind: e.kind })),
+      members: [...members.values()],
+    };
+  });
+
+  const family: GFamilyLink[] = [];
+  for (const l of file.family ?? []) {
+    const from = person(l.from), to = person(l.to);
+    if (!seen(l.at, through) || !from || !to || from === to) continue;
+    family.push({ at: l.at, kind: l.kind, from, to, label: l.label, ...(l.reveal ? { reveal: true as const } : {}), ...former(l.supersededAt) });
+  }
+  const relations: GRelation[] = (file.relations ?? [])
+    .filter((r) => seen(r.at, through) && houseIds.has(r.a) && houseIds.has(r.b))
+    .map((r) => ({ at: r.at, a: r.a, b: r.b, kind: r.kind, label: r.label, ...former(r.supersededAt) }));
+  return { label: file.label ?? 'Houses', houses, kin, family, relations };
 }
 
 const gateFacts = (facts: Fact[] | undefined, through: EpCode, via?: string): GFact[] =>
@@ -324,12 +390,13 @@ export function gate(data: ShowData & { videos?: ShowVideo[] }, position: Positi
   const curSeason = Math.max(1, Math.floor(ord(position.nextUp ?? through) / 1000));
   const meta: ShowMeta = { ...data.meta, sources: [], seasons: data.meta.seasons.map((x) => (x.number > curSeason ? { ...x, poster: undefined } : x)) };
   const recaps = gateRecaps(data.videos, data.episodes, position, today);
-  return { meta, position, episodes, seasonRecaps, leftOff, characters, arcs, world, storylines, questions, clips, recaps, redirects };
+  const houses = gateHouses(data.houses, through, visibleCharIds, resolve);
+  return { meta, position, episodes, seasonRecaps, leftOff, characters, arcs, world, storylines, questions, clips, recaps, redirects, houses };
 }
 
 // ---------- search (used by the site's Ask box and the MCP `search` tool) ----------
 
-export interface SearchHit { kind: 'episode' | 'character' | 'world' | 'storyline' | 'question'; id: string; title: string; text: string; at: EpCode; score: number }
+export interface SearchHit { kind: 'episode' | 'character' | 'world' | 'storyline' | 'question' | 'house'; id: string; title: string; text: string; at: EpCode; score: number }
 
 const STOP = new Set('the a an and or of to in on at is are was were who what why how did does do with for from about it its this that his her their they them he she be by as'.split(' '));
 const tokens = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((t) => t.length > 1 && !STOP.has(t));
@@ -361,6 +428,10 @@ export function search(view: GatedShow, query: string, limit = 8): SearchHit[] {
   for (const s of view.storylines) {
     docs.push({ kind: 'storyline', id: s.id, title: s.title, text: s.summary, at: s.lastBeatAt });
     for (const b of s.beats) docs.push({ kind: 'storyline', id: s.id, title: s.title, text: b.text, at: b.at });
+  }
+  for (const h of view.houses?.houses ?? []) {
+    docs.push({ kind: 'house', id: h.id, title: h.name, text: [h.epithet, h.summary].filter(Boolean).join(' '), at: h.at });
+    for (const e of h.history) docs.push({ kind: 'house', id: h.id, title: e.when ? `${h.name}: ${e.when}` : h.name, text: e.text, at: e.at });
   }
   for (const qq of [...view.questions.open, ...view.questions.answered]) {
     docs.push({ kind: 'question', id: qq.id, title: qq.text, text: 'answer' in qq && qq.answer ? qq.answer : 'Still unanswered.', at: qq.raisedAt });
