@@ -146,4 +146,33 @@ That last request is how the skills improve.
     | 2 auditors in parallel | ~22 min, then fixes |
     | **Total, end to end** | **~2.5 h**, plus orchestration |
 
+**From Dune (show 5).** The first film series: two films out, a third in theatres in two weeks. `format: "films"` in `show.json` stores each film as a season with one episode (S1E1, S2E1), so the gate is unchanged; `shared/units.ts` changes only the words ("Part Two", "films").
+
+42. **Films need their own path in every skill.** The skills assume TVmaze and TV-length episodes. For films:
+    - The catalog entry is inline (`format: "films"` plus an `entry` object in `catalog-shows.json`), and there is no TVmaze lookup.
+    - Images come from TMDB (textless character posters) and IMDb (`._V1_.jpg` originals). TMDB refuses curl, so use the browser.
+    - Summaries run 350–450 words, a season recap's `long` 400–550, with several key moments per film.
+    - Every beat in a film shares one `at`, in on-screen order. Arcs get one `now` per film.
+    - A storyline can't go dormant at the latest film, and a question can't be raised and answered in the same film: a question means "open at the end of this film".
+    - The trailer for an unreleased film sits at the last released one.
+43. **Labels leak in the UI, not the data.** The browser review found five places that only read right for series: a doubled "Part Two" in the up-next card, "covers Part One – Part One" in the MCP header, a TVmaze footer credit, a position pill too long for a phone ("Harbor Light: Part Three (not yet released)"), and season headers colliding over one-column seasons in the storyline map. Check every place that prints a position, at 375 px too.
+44. **The audit's facts beat the writers' sources again:** no leaks, but eight wrong facts. Every one came from Wikipedia's cast list or plot, or from the novel. Examples in *Harbor Light* terms:
+    - a line given to the chieftain that his daughter says;
+    - the keeper "working out" a betrayal that the film has his mother conclude;
+    - two rivals written as brothers when the film calls them only "the lord's nephews";
+    - a soldier's rank ("the captain's lieutenant") that only the credits give.
+
+    Book titles for jobs ("master of assassins") belong in `never` when the film never says them.
+45. **Speaker tags are credits.** In film transcripts a bracketed tag (`[Princess Mara]`) is the captioner's label, not dialogue. A character can go two films without anyone saying her name. When a billed name spoils nothing, using it is a deliberate exception: write it down in the brief and in the ledger note, so the audit and the next writer don't reopen it.
+46. **Derived membership follows any name in the text.** A world entry's fact "…the chieftain tells him" made the chieftain a member of the elite fighters. Word facts so they name only members. A later explainer that leaves someone out drops them too.
+47. **Rough cost for a two-film series:**
+
+    | Step | Wall time |
+    |---|---|
+    | Research | ~25 min |
+    | 3 writers in parallel | 8–16 min (A was quickest) |
+    | Theme and a new lock motif, plus the film-series code, in parallel | ~45 min |
+    | Audit | ~12 min, then ~10 min of fixes |
+    | **Total, end to end** | **~1.5 h**, plus orchestration |
+
 **Next show:** append your lessons here. If a check missed something, change a check or the gate, not just the data.
