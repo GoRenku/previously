@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { GatedShow, GEpisode } from './api';
 import { fmt, ord } from './api';
+import { units } from '../shared/units.ts';
 import type { Motif } from '../shared/theme.ts';
 
 /* ── icons ── */
@@ -147,6 +148,8 @@ export function Locked({ motif, label, seed = 7, density = 180 }: { motif: Motif
         <Countdown seed={seed} />
       ) : motif === 'inscription' ? (
         <Inscription seed={seed} />
+      ) : motif === 'dunes' ? (
+        <Dunes seed={seed} />
       ) : motif === 'mdr' ? (
         <div className="mdr" aria-hidden>
           {cells.map((c, i) => (
@@ -176,6 +179,32 @@ function Countdown({ seed }: { seed: number }) {
     </span></span>
   );
   return <div className="countdown" aria-hidden><span>{head}{wheel('543210', 60)}{wheel('9876543210', 10)}</span></div>;
+}
+
+/**
+ * What lies under the sand: a few seeded dune crests, faint, with the wind's light passing slowly along them.
+ * One set of paths, drawn twice: once faint, once lit under a moving mask (the same trick as Inscription).
+ */
+function Dunes({ seed }: { seed: number }) {
+  const { d, delay } = useMemo(() => {
+    const rnd = seeded(seed * 23 + 3);
+    const p: string[] = [];
+    for (let row = 0; row < 4; row++) {
+      const y0 = 10 + row * 13 + rnd() * 4;
+      let x = -10, y = y0;
+      let path = `M${x} ${y.toFixed(1)}`;
+      while (x < 410) {
+        const w = 60 + rnd() * 90, h = 4 + rnd() * 7 - row; // long windward slope, short steep lee
+        const peak = x + w * (0.62 + rnd() * 0.15);
+        path += `Q${(x + peak) / 2} ${(y - h * 0.4).toFixed(1)} ${peak.toFixed(1)} ${(y0 - h).toFixed(1)}Q${(peak + 4).toFixed(1)} ${(y0 - h * 0.2).toFixed(1)} ${(x + w).toFixed(1)} ${(y0 + rnd() * 2).toFixed(1)}`;
+        x += w; y = y0;
+      }
+      p.push(path);
+    }
+    return { d: p.join(''), delay: -rnd() * 11 };
+  }, [seed]);
+  const svg = (cls: string) => <svg className={cls} viewBox="0 -4 400 64" preserveAspectRatio="none"><path d={d} /></svg>;
+  return <div className="dunes" aria-hidden style={{ ['--delay' as string]: `${delay}s` }}>{svg('base')}{svg('wind')}</div>;
 }
 
 /**
@@ -261,16 +290,19 @@ export function PositionPicker({ view, current, onPick, onClose, motif, kicker }
   const allEps = [...view.episodes].sort((a, b) => epOrd(a) - epOrd(b));
   const idx = allEps.findIndex((e) => epOrd(e) >= ordSel);
   const through = idx === -1 ? allEps[allEps.length - 1] : idx === 0 ? null : allEps[idx - 1];
+  const u = units(view.meta);
   const summary = idx === -1
-    ? <>You've watched <b>everything that has aired</b>. We'll recap all {allEps.length} episodes.</>
+    ? <>You've {u.films ? 'seen' : 'watched'} <b>everything {u.films ? "that's out" : 'that has aired'}</b>. We'll recap all {allEps.length} {u.many}.</>
     : through ? <>You've watched through <b>{fmt(through.code)}</b>. Nothing from <b>{fmt(sel)}</b> onward will be shown.</>
       : <>You haven't started yet — we'll keep it to the premise.</>;
 
   const quick = [
     upcoming
-      ? { code: `S${upcoming.number}E1`, t: `Waiting for Season ${upcoming.number}`, s: 'I’ve watched everything so far' }
+      ? { code: `S${upcoming.number}E1`, t: `Waiting for ${u.films ? u.short(upcoming.number) : `Season ${upcoming.number}`}`, s: u.films ? 'I’ve seen every film so far' : 'I’ve watched everything so far' }
       : { code: `S${aired.length + 1}E1`, t: 'All caught up', s: 'I’ve watched everything that’s out' },
-    ...aired.slice(1).reverse().map((s) => ({ code: `S${s.number}E1`, t: `Starting Season ${s.number}`, s: `I finished Season ${s.number - 1}` })),
+    ...aired.slice(1).reverse().map((s) => (u.films
+      ? { code: `S${s.number}E1`, t: `About to watch ${u.short(s.number)}`, s: `I’ve seen ${u.short(s.number - 1)}` }
+      : { code: `S${s.number}E1`, t: `Starting Season ${s.number}`, s: `I finished Season ${s.number - 1}` })),
     { code: 'S1E1', t: 'From the very beginning', s: 'Just the premise, please' },
   ];
 
@@ -282,7 +314,7 @@ export function PositionPicker({ view, current, onPick, onClose, motif, kicker }
           <div style={{ position: 'absolute', inset: 0, opacity: .2 }}><Locked motif={motif} label="" density={140} seed={3} /></div>
           <div className="kicker">{kicker}</div>
           <h2 id="gate-title" className="display" style={{ marginTop: 10 }}>Where are you picking up?</h2>
-          <p>Choose the episode you're about to watch. We'll only show what happened before it — characters, storylines, everything.</p>
+          <p>Choose the {u.one} you're about to watch. We'll only show what happened before it — characters, storylines, everything.</p>
           {onClose && <button className="drawer-close" onClick={onClose} aria-label="Close"><Icon.close /></button>}
         </div>
         <div className="gate-body">
@@ -293,6 +325,7 @@ export function PositionPicker({ view, current, onPick, onClose, motif, kicker }
               </button>
             ))}
           </div>
+          {!u.films && <>
           <div className="kicker">Or pick the exact episode up next</div>
           <div className="season-tabs">
             {aired.map((s) => (
@@ -310,6 +343,7 @@ export function PositionPicker({ view, current, onPick, onClose, motif, kicker }
               );
             })}
           </div>
+          </>}
           <div className="gate-summary">
             <span>{summary}</span>
             <button className="btn btn-primary btn-sm" onClick={() => onPick(sel)}>Catch me up <Icon.arrow /></button>

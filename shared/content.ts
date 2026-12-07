@@ -11,6 +11,8 @@ export interface CatalogEntry {
   id: string; title: string; accent: string; network: string; premiered: string; status: string;
   genres: string[]; seasons: number; rating: number | null; poster: string | null; tvmazeId: number;
   nextEpisode: { season: number; number: number; airdate: string } | null;
+  /** "films" for a film series (listed from `catalog-shows.json` by hand, not TVmaze). */
+  format?: 'series' | 'films';
 }
 
 /** A catch-up video on the YouTube channel: one entry of a show's `videos.json`. */
@@ -43,7 +45,7 @@ export interface CatalogShow extends CatalogEntry {
   /** The show's wordmark (shown when its theme sets `logo`). */
   logo?: string;
   /** Every season with its episode count, for picking where you're picking up. Season posters stay out: they can spoil. */
-  seasonList?: { number: number; status: 'aired' | 'airing' | 'upcoming'; episodeCount: number }[];
+  seasonList?: { number: number; status: 'aired' | 'airing' | 'upcoming'; episodeCount: number; title?: string }[];
   /** The show's catch-up videos, public ones first by date, then the ones still to come. */
   videos?: CatalogVideo[];
 }

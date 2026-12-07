@@ -8,7 +8,7 @@
  * where the chapter starts; whatever the recap stops short of is read. A
  * recap that covers several whole chapters replaces their films.
  */
-import { fmt, ord, type GatedShow, type GRecap } from './api';
+import { fmt, ord, showUnits, type GatedShow, type GRecap } from './api';
 
 type GEp = GatedShow['episodes'][number];
 export type SeenEp = Extract<GEp, { locked: false }>;
@@ -57,10 +57,11 @@ export function readMinutes(c: Chapter, eps: SeenEp[] = c.eps) {
   return minutesToRead(c.text && eps.length === c.eps.length ? words(c.text) : eps.reduce((n, e) => n + epWords(e), 0));
 }
 
-/** "S1·E1–E9", "S2·E6–E7", "S1·E1 – S2·E10", or one episode. */
+/** "S1·E1–E9", "S2·E6–E7", "S1·E1 – S2·E10", or one episode; for films "Dune: Part One and Dune: Part Two". */
 export function rangeLabel(view: GatedShow, fromCode: string, upToExcl: string) {
   const last = view.episodes.filter((e) => ord(e.code) < ord(upToExcl)).pop();
   if (!last || ord(last.code) <= ord(fromCode)) return fmt(fromCode);
+  if (showUnits().films) return `${fmt(fromCode)}${seasonOf(last.code) - seasonOf(fromCode) > 1 ? ' – ' : ' and '}${fmt(last.code)}`;
   return seasonOf(fromCode) === last.season ? `${fmt(fromCode)}–E${last.number}` : `${fmt(fromCode)} – ${fmt(last.code)}`;
 }
 
@@ -76,7 +77,7 @@ export function buildPlan(view: GatedShow, next: string): Plan {
     const eps = seen.filter((e) => ord(e.code) >= start && ord(e.code) < end);
     const watch = open.filter((r) => ord(r.from) === start && ord(r.upTo) > start && ord(r.upTo) <= end).sort((a, b) => ord(b.upTo) - ord(a.upTo))[0];
     return {
-      key: `s${s}`, season: s, label: finished ? `Season ${s}` : `Season ${s} so far`, start, end, endCode, eps,
+      key: `s${s}`, season: s, label: showUnits().films ? showUnits().season(s) : finished ? `Season ${s}` : `Season ${s} so far`, start, end, endCode, eps,
       text: finished ? view.seasonRecaps.find((r) => r.season === s)?.long : undefined,
       watch, rest: watch ? eps.filter((e) => ord(e.code) >= ord(watch.upTo)) : eps,
     };

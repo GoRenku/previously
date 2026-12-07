@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { fmt } from '../api';
+import { fmt, showUnits } from '../api';
 import type { GBeat, GStoryline } from '../../shared/spoilers.ts';
 import { Ep, Icon, Portrait } from '../components';
 import { BeatTag } from './characters';
 import { useShow } from './Show';
 import { CharLink, Mentions } from '../mentions';
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
 const KIND: Record<string, string> = { main: 'Main plot', subplot: 'Subplot', mystery: 'Mystery', relationship: 'Relationship' };
 const order = { open: 0, dormant: 1, resolved: 2 } as Record<string, number>;
@@ -38,18 +40,20 @@ export function Storylines() {
   return (
     <div className="page">
       <h2 className="display page-title">Storylines</h2>
-      <p className="page-sub">The main plot and every subplot, traced episode by episode up to where you are. The map shows which episodes moved which thread; hover a dot for the moment, click to jump in.</p>
+      <p className="page-sub">The main plot and every subplot, traced {showUnits().one} by {showUnits().one} up to where you are. The map shows which {showUnits().many} moved which thread; hover a dot for the moment, click to jump in.</p>
 
       {/* the map */}
       <div className="smap-wrap">
         <div className="smap" style={{ gridTemplateColumns: `minmax(170px, 250px) repeat(${eps.length}, minmax(24px, 1fr))` }}>
           <div className="smap-corner" />
-          {seasons.map((sn) => {
-            const n = eps.filter((e) => e.season === sn).length;
-            return <div key={sn} className="smap-season" style={{ gridColumn: `span ${n}` }}>Season {sn}</div>;
-          })}
+          {showUnits().films
+            ? <div className="smap-season" style={{ gridColumn: `span ${eps.length}` }}>Films</div>
+            : seasons.map((sn) => {
+              const n = eps.filter((e) => e.season === sn).length;
+              return <div key={sn} className="smap-season" style={{ gridColumn: `span ${n}` }}>{showUnits().short(sn)}</div>;
+            })}
           <div className="smap-corner" />
-          {eps.map((e) => <Link key={e.code} to={`/show/${showId}/episodes/${e.code}`} className={`smap-ep ${e.number === 1 ? 'first' : ''}`} title={`${fmt(e.code)} · ${'title' in e ? e.title : ''}`}>{e.number}</Link>)}
+          {eps.map((e) => <Link key={e.code} to={`/show/${showId}/episodes/${e.code}`} className={`smap-ep ${e.number === 1 ? 'first' : ''}`} title={`${fmt(e.code)} · ${'title' in e ? e.title : ''}`}>{showUnits().films ? ROMAN[e.season] ?? e.season : e.number}</Link>)}
           {list.map((s) => (
             <Row key={s.id} s={s} eps={eps.map((e) => e.code)} onHover={setHover} onPick={() => focus(s.id)} />
           ))}
@@ -100,7 +104,7 @@ export function Storylines() {
                     <div>
                       {bySeason.map((sn) => (
                         <div key={sn} className="beat-season">
-                          <div className="kicker" style={{ margin: '0 0 10px' }}>Season {sn}</div>
+                          <div className="kicker" style={{ margin: '0 0 10px' }}>{showUnits().season(sn)}</div>
                           <ol className="beats">
                             {s.beats.filter((b) => b.at.startsWith(`S${sn}E`)).map((b, i) => (
                               <li key={i} className={`${(b.importance ?? 1) >= 3 ? 'key' : ''} ${b.superseded ? 'superseded' : ''}`}>

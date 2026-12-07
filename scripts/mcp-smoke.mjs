@@ -29,9 +29,10 @@ check(`catch_me_up(${mid}) opens with the spoiler boundary`, cu.startsWith('[SPO
 check(`catch_me_up(${mid}) has "where we left off"`, /# Where we left off/.test(cu));
 check(`get_episode refuses ${last} when up next is ${mid}`, /beyond the user's position/.test(await call('get_episode', { show: showId, up_next: mid, episode: last })));
 const prev = codes[codes.indexOf(mid) - 1];
-check(`get_episode returns ${prev} (already watched)`, new RegExp(`# S\\d+·E\\d+ “`).test(await call('get_episode', { show: showId, up_next: mid, episode: prev })));
+check(`get_episode returns ${prev} (already watched)`, new RegExp(`# (S\\d+·E\\d+ “|.+ \\(released )`).test(await call('get_episode', { show: showId, up_next: mid, episode: prev })));
 check('unknown character → same "not appeared" answer as a future one', /has appeared before/.test(await call('get_character', { show: showId, up_next: mid, name: 'Zebulon Quux' })));
 check('season shorthand "S2" is accepted', !/Couldn't understand/.test(await call('list_characters', { show: showId, up_next: 'S2' })));
+if (view.meta.format === 'films') check('a film said in words ("Part Two") is accepted', !/Couldn't understand/.test(await call('list_characters', { show: showId, up_next: 'Part Two' })));
 check('search returns something mid-show', !/^Nothing matching/m.test(await call('search', { show: showId, up_next: mid, query: view.meta.title })));
 
 console.log(`\n--- sample: catch_me_up(${showId}, up_next=${mid}) ---\n${cu.slice(0, 900)}\n…`);

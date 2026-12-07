@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { fmt, searchShow, type GCharacter, type GWorld, type SearchHit } from '../api';
+import { fmt, showUnits, searchShow, type GCharacter, type GWorld, type SearchHit } from '../api';
 import { Ep, Icon, Locked, Portrait, YouTube, shortName } from '../components';
 import { clock, minutesToWatch, rangeLabel } from '../catchup-plan';
 import { AiSetup } from '../ai-setup';
@@ -15,20 +15,22 @@ import { Mentions, Paras } from '../mentions';
 export function Episodes() {
   const { view, showId, theme, openPicker } = useShow();
   const seasons = view.meta.seasons;
+  const u = showUnits();
+  const soon = u.films ? 'Not yet released' : 'Not yet aired';
   return (
     <div className="page">
-      <h2 className="display page-title">Episodes</h2>
-      <p className="page-sub">Full recaps for everything you've watched. Later episodes stay sealed — even their titles. <button className="linkbtn" style={{ marginTop: 0 }} onClick={openPicker}>Change where you are</button></p>
+      <h2 className="display page-title">{u.films ? 'Films' : 'Episodes'}</h2>
+      <p className="page-sub">Full recaps for everything you've watched. Later {u.many} stay sealed{u.films ? '' : ' — even their titles'}. <button className="linkbtn" style={{ marginTop: 0 }} onClick={openPicker}>Change where you are</button></p>
       {seasons.map((s) => {
         const eps = view.episodes.filter((e) => e.season === s.number);
         return (
           <section key={s.number} className="season-block">
             <div className="season-head">
-              <h2 className="display">Season {s.number}</h2>
-              <span className="kicker">{s.status === 'upcoming' ? 'Not yet aired' : `${s.year} · ${eps.length} episodes`}</span>
+              <h2 className="display">{u.season(s.number)}</h2>
+              <span className="kicker">{s.status === 'upcoming' ? (u.films && s.premiered ? `In theatres ${new Date(`${s.premiered}T12:00:00`).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}` : soon) : u.films ? `${s.year}` : `${s.year} · ${eps.length} episodes`}</span>
             </div>
             {s.status === 'upcoming' ? (
-              <div className="ep-card" style={{ maxWidth: 420 }}><div className="ph"><Locked motif={theme.motif} label={`Season ${s.number} — not yet aired`} seed={s.number} /></div></div>
+              <div className="ep-card" style={{ maxWidth: 420 }}><div className="ph"><Locked motif={theme.motif} label={`${u.season(s.number)} — ${soon.toLowerCase()}`} seed={s.number} /></div></div>
             ) : (
               <div className="ep-grid">
                 {eps.map((e) => e.locked ? (
@@ -38,16 +40,16 @@ export function Episodes() {
                       <Locked motif={theme.motif} label={e.nextUp ? 'Watch first' : theme.copy.lock} seed={e.season * 31 + e.number} />
                     </div>
                     <div className="body">
-                      <div><Ep code={e.code} /></div>
+                      {!u.films && <div><Ep code={e.code} /></div>}
                       <div className="t">{e.title ?? 'Sealed'}</div>
-                      <div className="s">{e.logline ?? `Aired ${new Date(e.airDate).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}`}</div>
+                      <div className="s">{e.logline ?? `${u.films ? 'Released' : 'Aired'} ${new Date(e.airDate).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}`}</div>
                     </div>
                   </div>
                 ) : (
                   <Link key={e.code} to={`/show/${showId}/episodes/${e.code}`} className="ep-card">
                     <div className="ph">{e.still && <img src={e.still.url} alt="" loading="lazy" />}</div>
                     <div className="body">
-                      <div><Ep code={e.code} /></div>
+                      {!u.films && <div><Ep code={e.code} /></div>}
                       <div className="t">{e.title}</div>
                       <div className="s"><Mentions text={e.logline} nested /></div>
                     </div>
@@ -66,7 +68,8 @@ export function EpisodeDetail() {
   const { view, showId, theme } = useShow();
   const { code = '' } = useParams();
   const e = view.episodes.find((x) => x.code === code.toUpperCase());
-  if (!e) return <div className="page"><div className="empty">No such episode.</div></div>;
+  const u = showUnits();
+  if (!e) return <div className="page"><div className="empty">No such {u.one}.</div></div>;
   const all = view.episodes;
   const i = all.indexOf(e);
   const prev = all[i - 1], next = all[i + 1];
@@ -74,7 +77,7 @@ export function EpisodeDetail() {
     return (
       <div className="page">
         <div className="ep-detail-hero"><Locked motif={theme.motif} label={`${fmt(e.code)} · ${e.nextUp ? 'Up next — go watch it' : theme.copy.lock}`} density={420} seed={e.number} /></div>
-        <p className="muted" style={{ textAlign: 'center' }}>You haven't watched this one yet, so there's nothing to see here. <Link to={`/show/${showId}/episodes`} className="linkbtn">All episodes</Link></p>
+        <p className="muted" style={{ textAlign: 'center' }}>You haven't watched this one yet, so there's nothing to see here. <Link to={`/show/${showId}/episodes`} className="linkbtn">All {u.many}</Link></p>
       </div>
     );
   }
@@ -82,7 +85,7 @@ export function EpisodeDetail() {
   return (
     <div className="page">
       <div className="ep-detail-hero">{e.still && <img src={e.still.url} alt={`Still from ${e.title}`} />}</div>
-      <div className="kicker">Season {e.season}, episode {e.number} · aired {new Date(e.airDate).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}{e.directedBy ? ` · directed by ${e.directedBy}` : ''}</div>
+      <div className="kicker">{u.films ? 'Released' : `Season ${e.season}, episode ${e.number} · aired`} {new Date(e.airDate).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}{e.directedBy ? ` · directed by ${e.directedBy}` : ''}</div>
       <h1 className="display page-title" style={{ marginTop: 10 }}>{e.title}</h1>
       <p className="page-sub" style={{ fontSize: 18 }}><Mentions text={e.logline} /></p>
       <div className="ep-detail">
@@ -104,7 +107,7 @@ export function EpisodeDetail() {
           </div>
           {people.length > 0 && (
             <div className="side-card">
-              <h3 className="display">In this episode</h3>
+              <h3 className="display">In this {u.one}</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {people.map((c) => (
                   <Link key={c.id} to={`/show/${showId}/characters/${c.id}`} className="rel" style={{ padding: 6, border: 0 }}>
@@ -238,7 +241,7 @@ export function Videos() {
             ))}
           </div>
         ) : <div className="empty">{theme.copy.empty ?? 'No clips yet.'}</div>}
-        <p className="muted vid-note">Trailers for the next season unlock once you've finished the last one.</p>
+        <p className="muted vid-note">{showUnits().films ? "Trailers for the next film unlock once you've seen the last one." : "Trailers for the next season unlock once you've finished the last one."}</p>
       </section>
     </div>
   );
@@ -249,7 +252,9 @@ export function Videos() {
 /** The viewer's position, as they'd say it to their AI: "start season 2", "watch S2·E5", or "start the next season". */
 const startLine = (next?: string | null) => {
   const m = next ? /^S(\d+)E(\d+)$/.exec(next) : null;
-  if (!next || !m) return 'start the next season';
+  const u = showUnits();
+  if (!next || !m) return u.films ? 'see the next film' : 'start the next season';
+  if (u.films) return `watch ${u.season(Number(m[1]))}`;
   return m[2] === '1' ? `start season ${m[1]}` : `watch ${fmt(next)}`;
 };
 
@@ -275,7 +280,7 @@ export function Ask() {
   return (
     <div className="page">
       <h2 className="display page-title">Ask</h2>
-      <p className="page-sub">Ask about anything you've seen — answers come only from before {view.position.nextUp ? fmt(view.position.nextUp) : 'the next season'}. (Prototype: keyword search over the spoiler-safe knowledge. V1 would put an LLM on top of the same gate.)</p>
+      <p className="page-sub">Ask about anything you've seen — answers come only from before {view.position.nextUp ? fmt(view.position.nextUp) : showUnits().films ? 'the next film' : 'the next season'}. (Prototype: keyword search over the spoiler-safe knowledge. V1 would put an LLM on top of the same gate.)</p>
       <form className="ask-box" onSubmit={(e) => { e.preventDefault(); run(q); }}>
         <span className="muted"><Icon.search /></span>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. why does Mark work at Lumon?" aria-label="Ask a question" />
