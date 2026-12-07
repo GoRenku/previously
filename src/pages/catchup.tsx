@@ -9,7 +9,7 @@
  */
 import { useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
-import { fmt, type GatedShow } from '../api';
+import { fmt, showUnits, type GatedShow } from '../api';
 import { buildPlan, clock, minutesToWatch, planMinutes, rangeLabel, readMinutes, watchPath, type Chapter, type OpenRecap, type SeenEp } from '../catchup-plan';
 import { Ep, Icon, Locked } from '../components';
 import { Mentions, Paras } from '../mentions';
@@ -100,7 +100,7 @@ export function CatchUpHead({ view, showId, next }: { view: GatedShow; showId: s
                 ) : (
                   <button className="cu-step" onClick={() => scrollTo(`read-${p.key}`)}>
                     <span className="n">{i + 1}</span>
-                    <span className="b"><b>Read {p.eps.length === 1 ? '1 episode' : `${p.eps.length} episodes`}</b><small><Icon.clock /> {rangeLabel(view, p.eps[0].code, p.chapter.endCode)} · {readMinutes(p.chapter, p.eps)} min</small></span>
+                    <span className="b"><b>Read {p.eps.length === 1 ? `1 ${showUnits().one}` : `${p.eps.length} ${showUnits().many}`}</b><small><Icon.clock /> {rangeLabel(view, p.eps[0].code, p.chapter.endCode)} · {readMinutes(p.chapter, p.eps)} min</small></span>
                   </button>
                 )}
               </li>

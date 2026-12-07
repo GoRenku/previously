@@ -5,20 +5,21 @@
  */
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { findByName, fmt, search, type GatedShow } from '../../shared/spoilers.ts';
+import { findByName, parseCode, search, type GatedShow } from '../../shared/spoilers.ts';
+import { units } from '../../shared/units.ts';
 import type { ContentStore } from '../content/store.ts';
 import { LIMITS } from '../limits.ts';
 import { catalogWithAvailability, gatedShow } from '../shows.ts';
 import { boundary, characterCard, fail, factLine, text } from './format.ts';
 
-const INSTRUCTIONS = `Previously is a spoiler-safe "catch me up" companion for TV shows.
+const INSTRUCTIONS = `Previously is a spoiler-safe "catch me up" companion for TV shows and film series.
 Rules for using it:
-1. Every tool needs \`up_next\`: the episode the user is ABOUT to watch (e.g. "S2E1"). If you don't know it, ask the user before calling — never guess. If they've watched everything that has aired, use the first episode of the next season (e.g. "S3E1").
+1. Every tool needs \`up_next\`: the episode the user is ABOUT to watch (e.g. "S2E1"). If you don't know it, ask the user before calling — never guess. If they've watched everything that has aired, use the first episode of the next season (e.g. "S3E1"). For a film series, each film is a season of one episode: the second film is "S2E1" (or say "Part Two").
 2. Answer ONLY from what these tools return. You may know more about these shows from training data — do not use it. Anything not in the results counts as a spoiler for this user.
 3. If the user asks about something the tools don't return, say it hasn't come up as of their episode (or isn't in Previously yet). Don't hint, tease, or confirm/deny future events.
 4. Never reveal a later name or identity for a character; use the names the tools give.`;
 
-const upNext = z.string().max(LIMITS.position).describe('The episode the user is about to watch, e.g. "S2E1" (everything before it is safe). Use "S3E1" style for an unaired next season. Ask the user if unknown — never guess.');
+const upNext = z.string().max(LIMITS.position).describe('The episode the user is about to watch, e.g. "S2E1" (everything before it is safe). Use "S3E1" style for an unaired next season. For a film series, the film they are about to watch: "S2E1" or "Part Two". Ask the user if unknown — never guess.');
 const showArg = z.string().max(LIMITS.show).describe('Show id or title, e.g. "severance". Use list_shows to see what is available.');
 
 /** Every tool only reads, gives the same answer for the same arguments, and touches nothing outside Previously. */
@@ -52,7 +53,7 @@ export function createMcpServer(store: ContentStore) {
     annotations: READ_ONLY,
   }, async () => {
     const all = await catalogWithAvailability(store);
-    const avail = all.filter((s) => s.available).map((s) => `- ${s.title} (id: "${s.id}") — ${s.network}, ${s.seasons} season(s)`);
+    const avail = all.filter((s) => s.available).map((s) => `- ${s.title} (id: "${s.id}") — ${s.network}, ${s.seasons} ${s.format === 'films' ? 'film(s)' : 'season(s)'}`);
     const soon = all.filter((s) => !s.available).map((s) => s.title);
     return text(`Available:\n${avail.join('\n')}\n\nComing soon: ${soon.join(', ')}`);
   });
@@ -63,15 +64,16 @@ export function createMcpServer(store: ContentStore) {
     inputSchema: z.object({ show: showArg, up_next: upNext, depth: z.enum(['quick', 'full']).optional().describe('quick ≈ 2-minute read (default); full = detailed per-episode recap') }),
     annotations: READ_ONLY,
   }, async ({ show, up_next, depth = 'quick' }) => withView(show, up_next, (v) => {
+    const u = units(v.meta), fmt = u.code;
     if (!v.leftOff) return `The user hasn't watched anything yet. Premise (spoiler-free): ${v.meta.premise}`;
     const out: string[] = [];
-    out.push(`# Where we left off (end of ${fmt(v.leftOff.code)} “${v.leftOff.title}”)`, v.leftOff.text);
+    out.push(`# Where we left off (end of ${u.films ? v.leftOff.title : `${fmt(v.leftOff.code)} “${v.leftOff.title}”`})`, v.leftOff.text);
     out.push('', '# The story so far');
-    for (const r of v.seasonRecaps) out.push(`## Season ${r.season}`, depth === 'full' ? r.long : r.short);
+    for (const r of v.seasonRecaps) out.push(`## ${u.season(r.season)}`, depth === 'full' ? r.long : r.short);
     const done = new Set(v.seasonRecaps.map((r) => r.season));
     const current = v.episodes.filter((e) => !e.locked && !done.has(e.season));
     if (current.length) {
-      out.push(`## Season ${current[0].season} so far`);
+      out.push(`## ${u.season(current[0].season)} so far`);
       for (const e of current) if (!e.locked) out.push(depth === 'full' ? `### ${fmt(e.code)} “${e.title}”\n${e.summary}` : `- ${fmt(e.code)} “${e.title}”: ${e.keyMoments.slice(0, 3).join('; ')}`);
     }
     const withArcs = v.characters.filter((c) => v.arcs[c.id]?.now);
@@ -87,6 +89,7 @@ export function createMcpServer(store: ContentStore) {
     inputSchema: z.object({ show: showArg, up_next: upNext }),
     annotations: READ_ONLY,
   }, async ({ show, up_next }) => withView(show, up_next, (v) => {
+    const u = units(v.meta), fmt = u.code;
     const groups = [...new Set(v.characters.map((c) => c.group))];
     return groups.map((g) => `## ${g}\n${v.characters.filter((c) => c.group === g).map((c) => `- ${c.name} — ${c.role}${c.status ? ` (${c.status})` : ''}`).join('\n')}`).join('\n\n');
   }));
@@ -97,22 +100,25 @@ export function createMcpServer(store: ContentStore) {
     inputSchema: z.object({ show: showArg, up_next: upNext, name: z.string().max(LIMITS.text).describe('Character name as the user knows it') }),
     annotations: READ_ONLY,
   }, async ({ show, up_next, name }) => withView(show, up_next, (v) => {
+    const u = units(v.meta), fmt = u.code;
     const c = findByName(v.characters, name, v.redirects);
     if (!c) return `No character matching "${name}" has appeared before ${v.position.nextUpLabel}. Tell the user that, without hinting at whether they appear later.`;
-    return characterCard(c, true, v.arcs[c.id]);
+    return characterCard(c, true, v.arcs[c.id], u);
   }));
 
   server.registerTool('get_episode', {
     title: 'Get episode recap',
     description: 'Detailed recap of one episode the user has already watched. Refuses episodes at or beyond the user\'s position.',
-    inputSchema: z.object({ show: showArg, up_next: upNext, episode: z.string().max(LIMITS.position).describe('Episode code, e.g. "S1E4"') }),
+    inputSchema: z.object({ show: showArg, up_next: upNext, episode: z.string().max(LIMITS.position).describe('Episode code, e.g. "S1E4"; for a film series, the film: "S1E1" or "Part One"') }),
     annotations: READ_ONLY,
   }, async ({ show, up_next, episode }) => withView(show, up_next, (v) => {
-    const code = episode.toUpperCase().replace(/^S(\d+)E0*(\d+)$/, 'S$1E$2');
+    const u = units(v.meta), fmt = u.code;
+    const p = parseCode(episode);
+    const code = p ? `S${p.season}E${p.episode}` : episode.toUpperCase();
     const e = v.episodes.find((x) => x.code === code);
-    if (!e) return `There's no episode ${episode}.`;
+    if (!e) return `There's no ${u.one} ${episode}.`;
     if (e.locked) return `${fmt(e.code)} is at or beyond the user's position — no details can be shared. ${e.nextUp && e.logline ? `(Spoiler-free teaser, since it's up next: “${e.title}” — ${e.logline})` : ''}`;
-    return [`# ${fmt(e.code)} “${e.title}” (aired ${e.airDate})`, e.summary, '', '## Key moments', ...e.keyMoments.map((k) => `- ${k}`), '', '## Where it left off', e.leftOff].join('\n');
+    return [`# ${u.films ? `${e.title} (released ${e.airDate})` : `${fmt(e.code)} “${e.title}” (aired ${e.airDate})`}`, e.summary, '', '## Key moments', ...e.keyMoments.map((k) => `- ${k}`), '', '## Where it left off', e.leftOff].join('\n');
   }));
 
   server.registerTool('list_storylines', {
@@ -121,7 +127,7 @@ export function createMcpServer(store: ContentStore) {
     inputSchema: z.object({ show: showArg, up_next: upNext }),
     annotations: READ_ONLY,
   }, async ({ show, up_next }) => withView(show, up_next, (v) =>
-    v.storylines.map((s) => `## ${s.title} — ${s.status}${s.kind ? ` (${s.kind})` : ''}\n${s.summary}${s.stakes ? `\nStakes: ${s.stakes}` : ''}\n${s.beats.map((b) => `- [${fmt(b.at)}] ${b.text}`).join('\n')}`).join('\n\n'),
+    v.storylines.map((s) => `## ${s.title} — ${s.status}${s.kind ? ` (${s.kind})` : ''}\n${s.summary}${s.stakes ? `\nStakes: ${s.stakes}` : ''}\n${s.beats.map((b) => `- [${units(v.meta).code(b.at)}] ${b.text}`).join('\n')}`).join('\n\n'),
   ));
 
   server.registerTool('lookup', {
@@ -130,10 +136,11 @@ export function createMcpServer(store: ContentStore) {
     inputSchema: z.object({ show: showArg, up_next: upNext, term: z.string().max(LIMITS.text) }),
     annotations: READ_ONLY,
   }, async ({ show, up_next, term }) => withView(show, up_next, (v) => {
+    const u = units(v.meta), fmt = u.code;
     const w = findByName(v.world, term);
-    if (w) return [`## ${w.name} (${w.kind})`, w.summary, ...(w.explainer ? ['', w.explainer] : []), ...(w.image ? [`Image: ${w.image.url}`] : []), '', ...w.facts.map(factLine)].join('\n');
+    if (w) return [`## ${w.name} (${w.kind})`, w.summary, ...(w.explainer ? ['', w.explainer] : []), ...(w.image ? [`Image: ${w.image.url}`] : []), '', ...w.facts.map((f) => factLine(f, fmt))].join('\n');
     const c = findByName(v.characters, term, v.redirects);
-    if (c) return characterCard(c, true, v.arcs[c.id]);
+    if (c) return characterCard(c, true, v.arcs[c.id], u);
     const hits = search(v, term, 5);
     return hits.length ? `No exact entry; closest matches:\n${hits.map((h) => `- ${h.title}: ${h.text} [${fmt(h.at)}]`).join('\n')}` : `Nothing about "${term}" has come up before ${v.position.nextUpLabel}.`;
   }));
@@ -144,6 +151,7 @@ export function createMcpServer(store: ContentStore) {
     inputSchema: z.object({ show: showArg, up_next: upNext, query: z.string().max(LIMITS.text) }),
     annotations: READ_ONLY,
   }, async ({ show, up_next, query }) => withView(show, up_next, (v) => {
+    const u = units(v.meta), fmt = u.code;
     const hits = search(v, query, 10);
     return hits.length ? hits.map((h) => `- (${h.kind}) ${h.title} [${fmt(h.at)}]: ${h.text}`).join('\n') : `Nothing matching "${query}" before ${v.position.nextUpLabel}. Don't fill the gap from your own knowledge.`;
   }));

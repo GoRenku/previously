@@ -195,6 +195,8 @@ export interface SeasonRecap {
 
 export interface Season {
   number: number;
+  /** A film series' film title ("Dune: Part Two"), shown wherever a series would say "Season 2". */
+  title?: string;
   status: 'aired' | 'airing' | 'upcoming';
   year?: number;
   premiered?: string;
@@ -205,6 +207,11 @@ export interface Season {
 export interface ShowMeta {
   id: string;
   title: string;
+  /**
+   * "films" for a film series. Each film is one season holding one episode (S1E1 = the first film,
+   * S2E1 = the second), so the spoiler gate is unchanged; only labels change ("Dune: Part Two", "film").
+   */
+  format?: 'series' | 'films';
   network: string;
   years: string;
   genres: string[];

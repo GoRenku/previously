@@ -8,6 +8,7 @@ import type {
   ShowData, ShowMeta, Storyline, WorldEntry,
 } from './schema.ts';
 import type { ShowVideo } from './content.ts';
+import { filmNumber, units } from './units.ts';
 
 const CODE = /^S(\d+)E(\d+)$/i;
 
@@ -41,6 +42,9 @@ export function parseCode(input: string): { season: number; episode: number } | 
   if (m) return { season: Number(m[1]), episode: Number(m[2]) };
   m = /^s(?:eason)?\s*(\d+)$/.exec(s);
   if (m) return { season: Number(m[1]), episode: 1 };
+  // A film series: "Part Two", "film 2" (each film is a season holding one episode).
+  const film = filmNumber(s);
+  if (film) return { season: film, episode: 1 };
   return null;
 }
 
@@ -61,10 +65,12 @@ export function positionFromNextUp(episodes: Episode[], meta: ShowMeta, nextUp: 
     // Past the last aired episode → caught up, waiting for the next season.
     const last = sorted[sorted.length - 1];
     const upcoming = meta.seasons.find((s) => s.status === 'upcoming');
-    return { through: last.code, nextUp: null, nextUpLabel: upcoming ? `Season ${upcoming.number} (not yet aired)` : 'All caught up' };
+    const u = units(meta);
+    const soon = u.films ? 'not yet released' : 'not yet aired';
+    return { through: last.code, nextUp: null, nextUpLabel: upcoming ? `${u.season(upcoming.number)} (${soon})` : 'All caught up' };
   }
   const through = idx === 0 ? 'S0E0' : sorted[idx - 1].code;
-  return { through, nextUp: sorted[idx].code, nextUpLabel: fmt(sorted[idx].code) };
+  return { through, nextUp: sorted[idx].code, nextUpLabel: units(meta).code(sorted[idx].code) };
 }
 
 export function positionFromThrough(episodes: Episode[], meta: ShowMeta, through: string): Position | null {
@@ -332,9 +338,11 @@ export function search(view: GatedShow, query: string, limit = 8): SearchHit[] {
   const q = tokens(query);
   if (!q.length) return [];
   const docs: Omit<SearchHit, 'score'>[] = [];
+  const u = units(view.meta);
   for (const e of view.episodes) if (!e.locked) {
-    docs.push({ kind: 'episode', id: e.code, title: `${fmt(e.code)} “${e.title}”`, text: e.summary, at: e.code });
-    docs.push({ kind: 'episode', id: e.code, title: `Where ${fmt(e.code)} left off`, text: e.leftOff, at: e.code });
+    const name = u.films ? e.title : fmt(e.code);
+    docs.push({ kind: 'episode', id: e.code, title: u.films ? e.title : `${name} “${e.title}”`, text: e.summary, at: e.code });
+    docs.push({ kind: 'episode', id: e.code, title: `Where ${name} left off`, text: e.leftOff, at: e.code });
   }
   for (const c of view.characters) {
     docs.push({ kind: 'character', id: c.id, title: c.name, text: [c.role, ...c.aka].join(' · '), at: c.firstAppears });

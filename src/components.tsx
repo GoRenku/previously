@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { GatedShow, GEpisode } from './api';
 import { fmt, ord } from './api';
+import { units } from '../shared/units.ts';
 import type { Motif } from '../shared/theme.ts';
 
 /* ── icons ── */
@@ -261,16 +262,19 @@ export function PositionPicker({ view, current, onPick, onClose, motif, kicker }
   const allEps = [...view.episodes].sort((a, b) => epOrd(a) - epOrd(b));
   const idx = allEps.findIndex((e) => epOrd(e) >= ordSel);
   const through = idx === -1 ? allEps[allEps.length - 1] : idx === 0 ? null : allEps[idx - 1];
+  const u = units(view.meta);
   const summary = idx === -1
-    ? <>You've watched <b>everything that has aired</b>. We'll recap all {allEps.length} episodes.</>
+    ? <>You've {u.films ? 'seen' : 'watched'} <b>everything {u.films ? "that's out" : 'that has aired'}</b>. We'll recap all {allEps.length} {u.many}.</>
     : through ? <>You've watched through <b>{fmt(through.code)}</b>. Nothing from <b>{fmt(sel)}</b> onward will be shown.</>
       : <>You haven't started yet — we'll keep it to the premise.</>;
 
   const quick = [
     upcoming
-      ? { code: `S${upcoming.number}E1`, t: `Waiting for Season ${upcoming.number}`, s: 'I’ve watched everything so far' }
+      ? { code: `S${upcoming.number}E1`, t: `Waiting for ${u.films ? u.short(upcoming.number) : `Season ${upcoming.number}`}`, s: u.films ? 'I’ve seen every film so far' : 'I’ve watched everything so far' }
       : { code: `S${aired.length + 1}E1`, t: 'All caught up', s: 'I’ve watched everything that’s out' },
-    ...aired.slice(1).reverse().map((s) => ({ code: `S${s.number}E1`, t: `Starting Season ${s.number}`, s: `I finished Season ${s.number - 1}` })),
+    ...aired.slice(1).reverse().map((s) => (u.films
+      ? { code: `S${s.number}E1`, t: `About to watch ${u.short(s.number)}`, s: `I’ve seen ${u.short(s.number - 1)}` }
+      : { code: `S${s.number}E1`, t: `Starting Season ${s.number}`, s: `I finished Season ${s.number - 1}` })),
     { code: 'S1E1', t: 'From the very beginning', s: 'Just the premise, please' },
   ];
 
@@ -282,7 +286,7 @@ export function PositionPicker({ view, current, onPick, onClose, motif, kicker }
           <div style={{ position: 'absolute', inset: 0, opacity: .2 }}><Locked motif={motif} label="" density={140} seed={3} /></div>
           <div className="kicker">{kicker}</div>
           <h2 id="gate-title" className="display" style={{ marginTop: 10 }}>Where are you picking up?</h2>
-          <p>Choose the episode you're about to watch. We'll only show what happened before it — characters, storylines, everything.</p>
+          <p>Choose the {u.one} you're about to watch. We'll only show what happened before it — characters, storylines, everything.</p>
           {onClose && <button className="drawer-close" onClick={onClose} aria-label="Close"><Icon.close /></button>}
         </div>
         <div className="gate-body">
@@ -293,6 +297,7 @@ export function PositionPicker({ view, current, onPick, onClose, motif, kicker }
               </button>
             ))}
           </div>
+          {!u.films && <>
           <div className="kicker">Or pick the exact episode up next</div>
           <div className="season-tabs">
             {aired.map((s) => (
@@ -310,6 +315,7 @@ export function PositionPicker({ view, current, onPick, onClose, motif, kicker }
               );
             })}
           </div>
+          </>}
           <div className="gate-summary">
             <span>{summary}</span>
             <button className="btn btn-primary btn-sm" onClick={() => onPick(sel)}>Catch me up <Icon.arrow /></button>

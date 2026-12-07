@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router-dom';
-import { getShow, savedPosition, savePosition, fmt, type GatedShow, type ShowView } from '../api';
+import { getShow, savedPosition, savePosition, setShowUnits, fmt, type GatedShow, type ShowView } from '../api';
 import { Brand, Ep, Icon, Portrait, PositionPicker } from '../components';
 import { themeOrApp, themeStyle, type ShowTheme } from '../themes';
 import { MentionProvider, Mentions } from '../mentions';
@@ -31,6 +31,8 @@ export function ShowLayout() {
   const pick = (code: string) => { savePosition(id, code); setNext(code); setPicker(false); track('position_set', { show_id: id, up_next: code, placement: 'picker' }); };
   const ctx = useMemo(() => (view && next ? { view, theme, showId: id, next, openPicker: () => setPicker(true) } : null), [view, theme, id, next]);
   const isIndex = /^\/show\/[^/]+\/?$/.test(loc.pathname);
+  // Set before the children render, so their labels say "Dune: Part Two" for a film series.
+  const u = setShowUnits(view?.meta);
 
   if (error) return <div className="theme-root"><div className="wrap loading">{error}</div></div>;
 
@@ -61,7 +63,7 @@ export function ShowLayout() {
               <NavLink end to={`/show/${id}`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>Catch up</NavLink>
               <NavLink to={`/show/${id}/characters`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>Characters<span className="count">{ctx.view.characters.length}</span></NavLink>
               <NavLink to={`/show/${id}/storylines`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>Storylines<span className="count">{ctx.view.storylines.length}</span></NavLink>
-              <NavLink to={`/show/${id}/episodes`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>Episodes</NavLink>
+              <NavLink to={`/show/${id}/episodes`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>{u.films ? 'Films' : 'Episodes'}</NavLink>
               <NavLink to={`/show/${id}/world`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>World<span className="count">{ctx.view.world.length}</span></NavLink>
               <NavLink to={`/show/${id}/videos`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>Videos<span className="count">{ctx.view.clips.length + ctx.view.recaps.length}</span></NavLink>
               <NavLink to={`/show/${id}/ask`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>Ask</NavLink>
@@ -110,7 +112,7 @@ function Hero({ view, compact, theme }: { view: GatedShow; compact: boolean; the
             ) : (
               <h1 className="display" style={compact ? { fontSize: 'clamp(40px, 6vw, 64px)', marginTop: 8 } : { marginTop: 10 }}>{view.meta.title}</h1>
             )}
-            {!compact && <div className="meta"><span>Created by {view.meta.creators.join(', ')}</span><span className="sep">/</span><span>{((n) => `${n} season${n === 1 ? '' : 's'}`)(view.meta.seasons.filter((s) => s.status !== 'upcoming').length)}</span>{view.meta.tagline && <><span className="sep">/</span><span className="serif-i" style={{ fontSize: 17 }}>“{view.meta.tagline}”</span></>}</div>}
+            {!compact && <div className="meta"><span>{view.meta.format === 'films' ? 'Directed by' : 'Created by'} {view.meta.creators.join(', ')}</span><span className="sep">/</span><span>{((n) => `${n} ${view.meta.format === 'films' ? 'film' : 'season'}${n === 1 ? '' : 's'}`)(view.meta.seasons.filter((s) => s.status !== 'upcoming').length)}</span>{view.meta.tagline && <><span className="sep">/</span><span className="serif-i" style={{ fontSize: 17 }}>“{view.meta.tagline}”</span></>}</div>}
           </div>
         </div>
       </div>
@@ -128,7 +130,7 @@ export function CatchUp() {
       <div className="page">
         <h2 className="display page-title">Starting fresh</h2>
         <p className="page-sub" style={{ fontSize: 19 }}>{view.meta.premise}</p>
-        <p className="muted">That's all we'll say. Come back after an episode or two and pick where you're up to.</p>
+        <p className="muted">That's all we'll say. Come back after {view.meta.format === 'films' ? 'the first film' : 'an episode or two'} and pick where you're up to.</p>
         <button className="btn btn-primary" onClick={openPicker}>I've watched some already</button>
       </div>
     );

@@ -6,7 +6,8 @@
  */
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getCatalog, savePosition, savedPosition, fmt, ord, type CatalogShow, type CatalogVideo } from '../api';
+import { getCatalog, savePosition, savedPosition, catalogUnits, ord, type CatalogShow, type CatalogVideo } from '../api';
+import { units, type Units } from '../../shared/units.ts';
 import { Brand, Icon } from '../components';
 import { AskAI, AskIcon } from './home-ai';
 import { track } from '../analytics';
@@ -21,7 +22,7 @@ const CHANNEL = {
   subscribe: 'https://www.youtube.com/@previouslyfyi?sub_confirmation=1',
 };
 
-type Video = CatalogVideo & { youtubeId: string };
+type Video = CatalogVideo & { youtubeId: string; u?: Units };
 const isPublic = (v?: CatalogVideo): v is Video => !!v?.youtubeId;
 
 export default function Home() {
@@ -178,6 +179,7 @@ function trackYouTube(e: MouseEvent) {
 function HeroSlide({ show, active, onPlay, onGo }: { show: CatalogShow; active: boolean; onPlay: (v: Video) => void; onGo: () => void }) {
   const video = show.videos?.[0];
   const saved = savedPosition(show.id);
+  const u = catalogUnits(show), fmt = u.code;
   const fresh = video?.published && daysUntil(video.published) > -14;
   return (
     <div className={`home-slide ${active ? 'on' : ''}`} aria-hidden={!active} style={{ ['--show' as string]: show.accent }}>
@@ -190,16 +192,16 @@ function HeroSlide({ show, active, onPlay, onGo }: { show: CatalogShow; active: 
           : <h1 className="home-title" style={showFace(show)}>{show.title}</h1>}
         <div className="home-meta">
           <span>{show.network}</span>
-          <span>{show.seasons} season{show.seasons === 1 ? '' : 's'}</span>
+          <span>{show.seasons} {u.films ? 'film' : 'season'}{show.seasons === 1 ? '' : 's'}</span>
           {video && <span>{Math.round(video.seconds / 60)} min recap</span>}
-          {video && <span className="line">Covers {covers(video.upTo)} · stops before {fmt(video.upTo)}</span>}
+          {video && <span className="line">Covers {covers(video.upTo, u)} · stops before {fmt(video.upTo)}</span>}
         </div>
         <p>{show.hook ?? show.premise}</p>
         <div className="home-row">
           {isPublic(video)
-            ? <button className="home-btn home-btn-play" onClick={() => onPlay(video)} tabIndex={active ? 0 : -1}><Icon.play /> Play the recap</button>
+            ? <button className="home-btn home-btn-play" onClick={() => onPlay({ ...video, u })} tabIndex={active ? 0 : -1}><Icon.play /> Play the recap</button>
             : video && <a className="home-btn home-btn-play" href={CHANNEL.subscribe} target="_blank" rel="noreferrer" tabIndex={active ? 0 : -1}><YtIcon size={13} /> Get notified</a>}
-          <button className="home-btn home-btn-glass" onClick={onGo} tabIndex={active ? 0 : -1}>{saved ? `Continue · up next ${fmt(saved)}` : 'Catch up to my episode'} <Icon.arrow /></button>
+          <button className="home-btn home-btn-glass" onClick={onGo} tabIndex={active ? 0 : -1}>{saved ? `Continue · up next ${fmt(saved)}` : `Catch up to my ${u.one}`} <Icon.arrow /></button>
         </div>
       </div>
     </div>
@@ -227,6 +229,7 @@ function Rail({ id, title, note, small, children }: { id?: string; title: string
 }
 
 function VideoCard({ video, show, onPlay }: { video: CatalogVideo; show: CatalogShow; onPlay: (v: Video) => void }) {
+  const u = catalogUnits(show), fmt = u.code;
   const body = (
     <>
       <div className="frame">
@@ -236,16 +239,17 @@ function VideoCard({ video, show, onPlay }: { video: CatalogVideo; show: Catalog
         <span className="upto">Up to {fmt(video.upTo)}</span>
       </div>
       <div className="t"><span style={showFace(show)}>{show.title}</span> · {video.title}</div>
-      <div className="s"><YtIcon size={10} /> {CHANNEL.handle} · covers {covers(video.upTo)}{video.published ? ` · ${dayLabel(video.published)}` : ''}</div>
+      <div className="s"><YtIcon size={10} /> {CHANNEL.handle} · covers {covers(video.upTo, u)}{video.published ? ` · ${dayLabel(video.published)}` : ''}</div>
     </>
   );
   return isPublic(video)
-    ? <button className="home-video" onClick={() => onPlay(video)} style={{ ['--show' as string]: show.accent }}>{body}</button>
+    ? <button className="home-video" onClick={() => onPlay({ ...video, u })} style={{ ['--show' as string]: show.accent }}>{body}</button>
     : <a className="home-video" href={CHANNEL.subscribe} target="_blank" rel="noreferrer" style={{ ['--show' as string]: show.accent }}>{body}</a>;
 }
 
 function ShowCard({ show, onGo }: { show: CatalogShow; onGo: (code?: string) => void }) {
   const saved = savedPosition(show.id);
+  const u = catalogUnits(show), fmt = u.code;
   const seasons = show.seasonList ?? [];
   const total = seasons.reduce((n, s) => n + s.episodeCount, 0);
   const done = saved ? seasons.filter((s) => s.number < Number(/^S(\d+)/.exec(saved)![1])).reduce((n, s) => n + s.episodeCount, 0) + Number(saved.split('E')[1]) - 1 : 0;
@@ -264,12 +268,12 @@ function ShowCard({ show, onGo }: { show: CatalogShow; onGo: (code?: string) => 
       <div className="eps">
         {starts.length > 0 && <span className="lead">About to start</span>}
         {starts.map((s) => (
-          <button key={s.number} onClick={() => onGo(`S${s.number}E1`)} className={saved && ord(saved) >= ord(`S${s.number}E1`) ? 'past' : ''} aria-label={`About to start season ${s.number}: catch up on everything before it`}>
-            Season {s.number}
+          <button key={s.number} onClick={() => onGo(`S${s.number}E1`)} className={saved && ord(saved) >= ord(`S${s.number}E1`) ? 'past' : ''} aria-label={`About to ${u.films ? `watch ${u.season(s.number)}` : `start season ${s.number}`}: catch up on everything before it`}>
+            {u.short(s.number)}
             {s.status !== 'aired' && <i className={s.status} title={s.status === 'airing' ? 'Airing now' : 'Coming soon'} />}
           </button>
         ))}
-        <button className="pick" onClick={() => onGo()}>{starts.length ? 'or pick an episode' : 'Pick your episode'} <Icon.arrow /></button>
+        <button className="pick" onClick={() => onGo()}>{u.films ? 'or pick a film' : starts.length ? 'or pick an episode' : 'Pick your episode'} <Icon.arrow /></button>
       </div>
     </article>
   );
@@ -277,6 +281,7 @@ function ShowCard({ show, onGo }: { show: CatalogShow; onGo: (code?: string) => 
 
 function ReturnCard({ show, onGo }: { show: CatalogShow; onGo: () => void }) {
   const ne = show.nextEpisode!;
+  const u = catalogUnits(show);
   const d = daysUntil(ne.airdate);
   const date = new Date(`${ne.airdate}T12:00:00`);
   const body = (
@@ -285,7 +290,7 @@ function ReturnCard({ show, onGo }: { show: CatalogShow; onGo: () => void }) {
       <div className="date"><b>{date.getDate()}</b><span>{date.toLocaleDateString('en-GB', { month: 'short' })}{date.getFullYear() !== new Date().getFullYear() ? ` ’${String(date.getFullYear()).slice(2)}` : ''}</span></div>
       <div className="body">
         <div className="t">{show.title}</div>
-        <div className="s">{ne.number === 1 ? `Season ${ne.season} premieres` : `S${ne.season}·E${ne.number} airs`} · {show.network}</div>
+        <div className="s">{u.films ? `${u.short(ne.season)} in theatres` : ne.number === 1 ? `Season ${ne.season} premieres` : `S${ne.season}·E${ne.number} airs`} · {show.network}</div>
         <div className="when">{d <= 0 ? 'Today' : d === 1 ? 'Tomorrow' : `In ${d} days`}{show.available ? ' · catch up first' : ''}</div>
       </div>
     </>
@@ -347,7 +352,7 @@ function Player({ video, onClose }: { video: Video | null; onClose: () => void }
         <iframe src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1&rel=0&modestbranding=1`} title={video.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
       </div>
       <div className="home-player-bar" onClick={(e) => e.stopPropagation()}>
-        <span>Covers {covers(video.upTo)} · stops before {fmt(video.upTo)}</span>
+        <span>Covers {covers(video.upTo, video.u)} · stops before {(video.u ?? units()).code(video.upTo)}</span>
         <a href={`https://www.youtube.com/watch?v=${video.youtubeId}`} target="_blank" rel="noreferrer">Open on YouTube</a>
         <a href={CHANNEL.subscribe} target="_blank" rel="noreferrer">Subscribe</a>
         <button onClick={onClose} aria-label="Close"><Icon.close /></button>
@@ -381,10 +386,11 @@ const YtIcon = ({ size = 18 }: { size?: number }) => (
 
 /* ── helpers ── */
 
-/** What a video covers, from its spoiler line: S2E1 → "Season 1", S3E1 → "Seasons 1–2", S2E5 → "everything before S2·E5". */
-function covers(upTo: string) {
+/** What a video covers, from its spoiler line: S2E1 → "Season 1", S3E1 → "Seasons 1–2", S2E5 → "everything before S2·E5"; for films, the films' names. */
+function covers(upTo: string, u: Units = units()) {
   const [, s, e] = /^S(\d+)E(\d+)$/.exec(upTo)!.map(Number);
-  if (e > 1) return `everything before ${fmt(upTo)}`;
+  if (u.films) return s === 2 ? u.short(1) : s === 3 ? `${u.short(1)} and ${u.short(2)}` : `${u.short(1)} – ${u.short(s - 1)}`;
+  if (e > 1) return `everything before ${u.code(upTo)}`;
   return s === 2 ? 'Season 1' : `Seasons 1–${s - 1}`;
 }
 

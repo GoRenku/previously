@@ -10,6 +10,7 @@
  */
 import type { CatalogShow, CatalogVideo, ShowVideo } from '../shared/content.ts';
 import { search } from '../shared/spoilers.ts';
+import { units } from '../shared/units.ts';
 import type { ContentStore } from './content/store.ts';
 import { badRequest, digest, edgeCached, json, methodNotAllowed, notFound } from './http.ts';
 import { LIMITS } from './limits.ts';
@@ -58,13 +59,14 @@ async function catalog(store: ContentStore): Promise<CatalogShow[]> {
     const latest = aired[aired.length - 1];
     const upcoming = d.meta.seasons.find((x) => x.status === 'upcoming');
     const fresh = latest?.premiered && Date.now() - Date.parse(latest.premiered) < 60 * DAY;
-    const hook = fresh ? `Season ${latest.number} just landed — catch up on everything before it.`
-      : upcoming ? `Season ${upcoming.number} is on the way — refresh before it lands.` : 'Every season, recapped without spoilers.';
+    const u = units(d.meta);
+    const hook = fresh ? `${u.season(latest.number)} just landed — catch up on everything before it.`
+      : upcoming ? `${u.season(upcoming.number)} is on the way — refresh before it lands.` : u.films ? 'Every film, recapped without spoilers.' : 'Every season, recapped without spoilers.';
     return {
       ...s, poster: d.meta.images.poster.url, latestPremiere: latest?.premiered, hook, premise: d.meta.premise, backdrop: d.meta.images.backdrop.url, tagline: d.meta.tagline,
       stats: { episodes: d.episodes.length, characters: d.characters.length, storylines: d.storylines.length, world: d.world.length },
       theme: d.theme, logo: d.meta.images.logo?.url, videos: catalogVideos(d.videos),
-      seasonList: d.meta.seasons.map((x) => ({ number: x.number, status: x.status, episodeCount: x.episodeCount ?? 0 })),
+      format: d.meta.format, seasonList: d.meta.seasons.map((x) => ({ number: x.number, status: x.status, episodeCount: x.episodeCount ?? 0, title: x.title })),
     };
   }));
 }
