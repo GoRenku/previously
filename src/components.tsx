@@ -148,6 +148,8 @@ export function Locked({ motif, label, seed = 7, density = 180 }: { motif: Motif
         <Countdown seed={seed} />
       ) : motif === 'inscription' ? (
         <Inscription seed={seed} />
+      ) : motif === 'dunes' ? (
+        <Dunes seed={seed} />
       ) : motif === 'mdr' ? (
         <div className="mdr" aria-hidden>
           {cells.map((c, i) => (
@@ -177,6 +179,32 @@ function Countdown({ seed }: { seed: number }) {
     </span></span>
   );
   return <div className="countdown" aria-hidden><span>{head}{wheel('543210', 60)}{wheel('9876543210', 10)}</span></div>;
+}
+
+/**
+ * What lies under the sand: a few seeded dune crests, faint, with the wind's light passing slowly along them.
+ * One set of paths, drawn twice: once faint, once lit under a moving mask (the same trick as Inscription).
+ */
+function Dunes({ seed }: { seed: number }) {
+  const { d, delay } = useMemo(() => {
+    const rnd = seeded(seed * 23 + 3);
+    const p: string[] = [];
+    for (let row = 0; row < 4; row++) {
+      const y0 = 10 + row * 13 + rnd() * 4;
+      let x = -10, y = y0;
+      let path = `M${x} ${y.toFixed(1)}`;
+      while (x < 410) {
+        const w = 60 + rnd() * 90, h = 4 + rnd() * 7 - row; // long windward slope, short steep lee
+        const peak = x + w * (0.62 + rnd() * 0.15);
+        path += `Q${(x + peak) / 2} ${(y - h * 0.4).toFixed(1)} ${peak.toFixed(1)} ${(y0 - h).toFixed(1)}Q${(peak + 4).toFixed(1)} ${(y0 - h * 0.2).toFixed(1)} ${(x + w).toFixed(1)} ${(y0 + rnd() * 2).toFixed(1)}`;
+        x += w; y = y0;
+      }
+      p.push(path);
+    }
+    return { d: p.join(''), delay: -rnd() * 11 };
+  }, [seed]);
+  const svg = (cls: string) => <svg className={cls} viewBox="0 -4 400 64" preserveAspectRatio="none"><path d={d} /></svg>;
+  return <div className="dunes" aria-hidden style={{ ['--delay' as string]: `${delay}s` }}>{svg('base')}{svg('wind')}</div>;
 }
 
 /**
