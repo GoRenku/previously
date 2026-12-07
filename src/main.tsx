@@ -8,6 +8,7 @@ import { CatchUp, ShowLayout } from './pages/Show';
 import { Ask, Videos, EpisodeDetail, Episodes, World } from './pages/sections';
 import { CharacterDetail, Characters } from './pages/characters';
 import { Storylines } from './pages/storylines';
+import { Houses } from './pages/houses';
 import Privacy from './pages/Privacy';
 import { AnalyticsRoutes } from './consent';
 
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="characters" element={<Characters />} />
           <Route path="characters/:cid" element={<CharacterDetail />} />
           <Route path="storylines" element={<Storylines />} />
+          <Route path="houses" element={<Houses />} />
           <Route path="episodes" element={<Episodes />} />
           <Route path="episodes/:code" element={<EpisodeDetail />} />
           <Route path="world" element={<World />} />

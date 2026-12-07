@@ -4,10 +4,10 @@
  * gated view, so a mention can only resolve to someone the viewer has already met, under the name
  * they know them by now.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
-import type { GatedShow, GCharacter } from './api';
+import type { GatedShow, GCharacter, GHouse } from './api';
 import { fmt } from './api';
 import { Icon, Portrait, shortName } from './components';
 
@@ -25,7 +25,7 @@ interface Matcher { re: RegExp | null; idOf: Map<string, string> }
  * no one more important shares it ("Mark" → Mark, not Mark W.); a surname only when it isn't a family
  * name shared by several people ("Eagan", "Webb" and "Scout" stay plain text).
  */
-export function buildMatcher(chars: GCharacter[]): Matcher {
+export function buildMatcher(chars: GCharacter[], houses: GHouse[] = []): Matcher {
   const claims = new Map<string, Map<string, number>>();
   const claim = (raw: string, id: string, weight: number) => {
     const term = raw.trim().replace(/[,;:]+$/, '');
@@ -50,6 +50,13 @@ export function buildMatcher(chars: GCharacter[]): Matcher {
     if (ranked.length >= 3 && ranked[0][1] < 100) continue; // a family name
     if (ranked.length === 1 || ranked[0][1] > ranked[1][1]) idOf.set(term, ranked[0][0]);
   }
+  // Houses ("House Varr", or just "Varr") link to their card, unless a character's name claims the term.
+  // A family name shared by several people ("Varr") goes to the house: that's what it means.
+  for (const h of houses) {
+    for (const t of new Set([h.name, h.name.replace(/^(House|The)\s+/, '')])) {
+      if (t.length >= 4 && /^\p{Lu}/u.test(t) && !idOf.has(t) && !(claims.get(t)?.size === 1)) idOf.set(t, `house:${h.id}`);
+    }
+  }
   const terms = [...idOf.keys()].sort((a, b) => b.length - a.length);
   const re = terms.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${terms.map(esc).join('|')})(?![\\p{L}\\p{N}])`, 'gu') : null;
   return { re, idOf };
@@ -65,7 +72,7 @@ interface Ctx {
 const MentionCtx = createContext<Ctx | null>(null);
 
 export function MentionProvider({ view, showId, children }: { view: GatedShow; showId: string; children: ReactNode }) {
-  const matcher = useMemo(() => buildMatcher(view.characters), [view]);
+  const matcher = useMemo(() => buildMatcher(view.characters, view.houses?.houses), [view]);
   const [hover, setHover] = useState<Hover | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const clear = () => window.clearTimeout(timer.current);
@@ -158,6 +165,24 @@ export function CharLink({ id, children, nested, className }: { id: string; chil
   );
 }
 
+/** A house's name, linked to its card on the houses page. */
+export function HouseLink({ id, children, nested }: { id: string; children: ReactNode; nested?: boolean }) {
+  const m = useContext(MentionCtx);
+  const navigate = useNavigate();
+  if (!m) return <>{children}</>;
+  const h = m.view.houses?.houses.find((x) => x.id === id);
+  const to = `/show/${m.showId}/houses#h-${id}`;
+  const style = h ? ({ ['--house' as string]: h.color }) as CSSProperties : undefined;
+  const title = h ? [h.name, h.epithet].filter(Boolean).join(' — ') : undefined;
+  if (!nested) return <Link to={to} className="mention house-mention" style={style} title={title}>{children}</Link>;
+  return (
+    <span role="link" tabIndex={0} className="mention house-mention" style={style} title={title}
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(to); }}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); navigate(to); } }}
+    >{children}</span>
+  );
+}
+
 /* ── prose with linked names ── */
 
 /** `self`: the character whose own page this is (their name stays plain). `nested`: the text sits inside a link or button. */
@@ -172,7 +197,7 @@ export function Mentions({ text, self, nested }: { text?: string; self?: string;
     if (!id || id === self) continue;
     const i = hit.index ?? 0;
     if (i > last) out.push(text.slice(last, i));
-    out.push(<CharLink key={i} id={id} nested={nested}>{hit[0]}</CharLink>);
+    out.push(id.startsWith('house:') ? <HouseLink key={i} id={id.slice(6)} nested={nested}>{hit[0]}</HouseLink> : <CharLink key={i} id={id} nested={nested}>{hit[0]}</CharLink>);
     last = i + hit[0].length;
   }
   if (!out.length) return <>{text}</>;

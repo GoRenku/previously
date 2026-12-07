@@ -261,7 +261,8 @@ if (existsSync(join(dir, 'houses.json'))) {
   const checkSuperseded = (x, where) => {
     if (x.supersededAt === undefined) return;
     checkCode(x.supersededAt, `${where}.supersededAt`);
-    if (ord(x.supersededAt) <= ord(x.at)) err(`${where}: supersededAt must be after at`);
+    // the same position is allowed: a film can show a tie and its end (a death, a broken pact) together
+    if (ord(x.supersededAt) < ord(x.at)) err(`${where}: supersededAt must not be before at`);
   };
   houses.forEach((h) => {
     const w = `house ${h.id}`;
