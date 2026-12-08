@@ -174,6 +174,8 @@ img { display: block; max-width: 100%; }
 @keyframes drift { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.1) translate(-1.5%, -1%); } }
 .show-hero .wrap { width: 100%; padding-top: 120px; padding-bottom: 36px; }
 .show-hero h1 { font-size: clamp(52px, 9vw, 112px); }
+/* A phone: an expanded display face (Avengers' Archivo at 125%) ran past the edge at 52 px. */
+@media (max-width: 520px) { .show-hero h1 { font-size: clamp(36px, 11.5vw, 52px); } .show-hero .kicker { white-space: normal; } .show-hero .meta .sep { display: none; } .show-hero .meta { gap: 4px 14px; } }
 .show-hero .meta { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-top: 14px; font-size: 14px; opacity: .85; }
 .show-hero .meta .sep { opacity: .4; }
 .hero-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
