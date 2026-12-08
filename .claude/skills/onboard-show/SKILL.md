@@ -175,4 +175,24 @@ That last request is how the skills improve.
     | Audit | ~12 min, then ~10 min of fixes |
     | **Total, end to end** | **~1.5 h**, plus orchestration |
 
+**From Avengers (show 6).** A franchise path of five films chosen out of dozens, onboarded twice: first as 16 units (films and TV seasons), then cut to five after the user called it "unwieldy".
+
+48. **Start narrow; scope is the user's call.** The studio's own watchlist for the next film ran to 14 films and two TV seasons, and we took all of it. Propose the direct line of films (plus at most the setups the new film's marketing leans on), say what it leaves out, and let the user pick before research starts. A re-cut touches every `at` and id; it cost a second research pass and four writers.
+49. **On a franchise path, the path is the canon.** Every kept film leans on films the viewer may never have seen. A fact enters at the first kept film that says it on screen, in its words, and no further (*Harbor Light*'s keeper "lost someone at sea" when the off-path prequel names her; on the path she stays unnamed). The brief needs a per-film "on the path / not on the path" list, and `never` holds the off-path names.
+50. **Unit titles are a spoiler surface at S0E0, and a title word is not a term.** Every film title shows from nothing watched, so a word that is a title can't be a ledger term; writers gate its meaning by hand ("the Lighthouse Guild's ship" can't appear before the Guild's film).
+51. **Codenames collide with ordinary words.** Short hero names ("Ghost", "Vision", "Hope", "Bob") can't be terms; list them in the brief as hand-checked words.
+52. **The next film's marketing is a unit of its own.** Trailers and the cast list sit at the last released film, and only what the ledger's marketing entry says may be written: a cast announcement is a spoiler surface per character (one line "X is in the announced cast" told the viewer which of two versions of a character returns). Put the cast lines into that ledger entry, or write none.
+53. **The writers' sources disagreed with the ledger four times** (who names the team, who rescues whom, who says a line, who gives an order). The transcript decides: re-read the line, and fix the ledger's `what` and the brief too, or the next writer repeats it.
+54. **A film's "creators" are its directors** ("Directed by" on the page): a producer's name there is wrong. With several films, list each film's director.
+55. **An expanded display face needs a phone check.** A 125%-wide title ran past a 375 px screen at the hero's minimum size; the hero now shrinks under 520 px (`styles.css`).
+56. **A position saved in the browser outlives a re-cut.** The preview's saved position still pointed at the old numbering (S17E1); after renumbering units, reset or migrate local positions in the QA browser.
+57. **Rough cost (the five-film cut):**
+
+    | Step | Wall time |
+    |---|---|
+    | Re-research to five films | ~25 min |
+    | 4 writers in parallel | 14–23 min |
+    | 2 auditors in parallel | ~8–10 min, then ~5 min of fixes (one agent) |
+    | **Total, end to end** | **~1.5 h** for the re-cut, plus orchestration |
+
 **Next show:** append your lessons here. If a check missed something, change a check or the gate, not just the data.
