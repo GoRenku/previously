@@ -10,6 +10,18 @@
       "port": 5180
     },
     {
+      "name": "previously-qa",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "dev",
+        "--port",
+        "5181",
+        "--strictPort",
+        "--force"
+      ],
+      "port": 5181
+    },
+    {
       "name": "previously-build",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [

@@ -193,9 +193,11 @@ Shorts aren't made yet. When the first one is, write its steps here.
    viewer of the show; cast photos only name people. Find many, and vary
    them: places, moments, not the same faces again.
 5. **One treatment makes it one film.** Every still gets the same prep, a
-   grade per side of the device, colour washes and one film finish (grain,
-   vignette, light leaks). The user called the result polished and
-   professional.
+   grade per side of the device, colour washes and one film finish
+   (vignette, light leaks; grain baked into the stills, never a live grain
+   canvas or a per-frame weave: Dune's upload flickered in every scene,
+   BIBLE.md "No live grain, no weave"). The user called the result polished
+   and professional.
 6. **Draw the show's symbols.** Illustrations drawn in code (for *Harbor
    Light*: gulls wheeling past the lens, the beam cutting through fog, the
    island coast as a night map) were the moments the user singled out.
