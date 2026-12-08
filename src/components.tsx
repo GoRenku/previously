@@ -150,6 +150,8 @@ export function Locked({ motif, label, seed = 7, density = 180 }: { motif: Motif
         <Inscription seed={seed} />
       ) : motif === 'dunes' ? (
         <Dunes seed={seed} />
+      ) : motif === 'timeline' ? (
+        <Timeline seed={seed} />
       ) : motif === 'mdr' ? (
         <div className="mdr" aria-hidden>
           {cells.map((c, i) => (
@@ -205,6 +207,32 @@ function Dunes({ seed }: { seed: number }) {
   }, [seed]);
   const svg = (cls: string) => <svg className={cls} viewBox="0 -4 400 64" preserveAspectRatio="none"><path d={d} /></svg>;
   return <div className="dunes" aria-hidden style={{ ['--delay' as string]: `${delay}s` }}>{svg('base')}{svg('wind')}</div>;
+}
+
+/**
+ * A timeline that hasn't happened yet: one thread across the lock, with a few seeded branches peeling
+ * off it and fading out. Drawn twice, faint and then lit under a moving mask (the same trick as Dunes).
+ */
+function Timeline({ seed }: { seed: number }) {
+  const { d, delay } = useMemo(() => {
+    const rnd = seeded(seed * 29 + 5);
+    const y0 = 32;
+    let x = -10, y = y0;
+    let main = `M${x} ${y}`;
+    const branches: string[] = [];
+    while (x < 410) {
+      const w = 40 + rnd() * 50, ny = y0 + (rnd() - 0.5) * 6;
+      main += `C${(x + w / 3).toFixed(1)} ${y.toFixed(1)} ${(x + (2 * w) / 3).toFixed(1)} ${ny.toFixed(1)} ${(x + w).toFixed(1)} ${ny.toFixed(1)}`;
+      x += w; y = ny;
+      if (x > 30 && x < 370 && rnd() < 0.55) {
+        const dir = rnd() < 0.5 ? -1 : 1, len = 50 + rnd() * 70, lift = dir * (10 + rnd() * 16);
+        branches.push(`M${x.toFixed(1)} ${y.toFixed(1)}C${(x + len * 0.4).toFixed(1)} ${y.toFixed(1)} ${(x + len * 0.6).toFixed(1)} ${(y + lift).toFixed(1)} ${(x + len).toFixed(1)} ${(y + lift * 1.1).toFixed(1)}`);
+      }
+    }
+    return { d: [main, ...branches].join(''), delay: -rnd() * 10 };
+  }, [seed]);
+  const svg = (cls: string) => <svg className={cls} viewBox="0 0 400 64" preserveAspectRatio="none"><path d={d} /></svg>;
+  return <div className="timeline" aria-hidden style={{ ['--delay' as string]: `${delay}s` }}>{svg('base')}{svg('flow')}</div>;
 }
 
 /**
