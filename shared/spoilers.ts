@@ -308,11 +308,26 @@ export function gate(data: ShowData & { videos?: ShowVideo[] }, position: Positi
   // MEMBERSHIP IS DERIVED, NEVER TRUSTED. A static list ("Nora is in the Guild") is a spoiler
   // if shown before it's revealed, and no term check can see it. So a character counts as part of a
   // storyline or world entry only once visible beats list them or visible text names them.
-  const TITLES = new Set(['Mr', 'Mrs', 'Ms', 'Miss', 'Dr', 'The', 'Sir', 'Lady', 'Lord', 'Ambassador', 'Senator', 'Commissioner', 'Young', 'Old']);
+  // Titles and ranks name someone only when they're the one person who has that title here: "the Princess"
+  // can mean only her, but "Doctor" would tie the text to every doctor in the show.
+  const TITLES = new Set(['Mr', 'Mrs', 'Ms', 'Miss', 'Dr', 'Sir', 'Lady', 'Lord', 'Ambassador', 'Senator', 'Commissioner', 'Young', 'Old',
+    'Doctor', 'Mister', 'Madame', 'Professor', 'President', 'Secretary', 'Director', 'Agent', 'Captain', 'Colonel', 'General', 'Major',
+    'Sergeant', 'Lieutenant', 'Commander', 'Officer', 'Detective', 'Hunter', 'King', 'Queen', 'Prince', 'Princess', 'Chief', 'Judge']);
+  const fullNames = new Map<string, string>(); // a whole name or aka → the one person it names ('' when shared)
+  for (const c of characters) for (const n of [c.name, ...c.aka]) fullNames.set(n, fullNames.has(n) && fullNames.get(n) !== c.id ? '' : c.id);
+  const wordsOf = new Map<string, string[]>();
+  for (const c of characters) {
+    wordsOf.set(c.id, [...new Set([c.name, ...c.aka].flatMap((n) => n.split(/[\s/,]+/)).map((w) => w.replace(/[.'’]+$/, ''))
+      .filter((w) => w.length >= 3 && w !== 'The' && /^\p{Lu}/u.test(w)))]);
+  }
+  const titleHolders = new Map<string, number>();
+  for (const ws of wordsOf.values()) for (const w of ws) if (TITLES.has(w)) titleHolders.set(w, (titleHolders.get(w) ?? 0) + 1);
   const nameTokens = new Map<string, string[]>();
   for (const c of characters) {
-    const words = [c.name, ...c.aka].flatMap((n) => n.split(/[\s/,]+/)).map((w) => w.replace(/[.'’]+$/, ''))
-      .filter((w) => w.length >= 3 && /^\p{Lu}/u.test(w) && !TITLES.has(w));
+    const words = wordsOf.get(c.id)!
+      .filter((w) => !TITLES.has(w) || titleHolders.get(w) === 1)
+      // A word that is someone else's whole name is theirs: "Storm" is Storm, not Sue Storm.
+      .filter((w) => !fullNames.has(w) || fullNames.get(w) === c.id);
     nameTokens.set(c.id, [...new Set([c.name, ...c.aka, ...words])]);
   }
   const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
