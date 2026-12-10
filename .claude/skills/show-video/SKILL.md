@@ -503,19 +503,19 @@ Shorts aren't made yet. When the first one is, write its steps here.
 **From the political thriller's proof (a TV series, before Season 4):**
 
 60. **Check the proof in HyperFrames Studio, not only headless.** Studio plays
-    the film in an iframe sandboxed without , so the page's
+    the film in an iframe sandboxed without `allow-same-origin`, so the page's
     origin is opaque. An image drawn into a canvas that becomes a Three.js
     texture (portrait cards on a board) taints it unless it is loaded with
-    , and WebGL then throws "Tainted canvases may
-    not be loaded".  and  run unsandboxed and stay green. Set
-     on every image a canvas reads, and open the preview in
+    `crossOrigin = "anonymous"`, and WebGL then throws "Tainted canvases may
+    not be loaded". `check` and `snapshot` run unsandboxed and stay green. Set
+    `crossOrigin` on every image a canvas reads, and open the preview in
     headless Chrome (puppeteer) at the 3D moments and collect console errors
     before handing the URL over. The user found it.
 61. **An overlay inside a moving camera shows its edges.** A vignette placed
     inside the element the camera translates slid its hard edges into the
     frame. Frame-level layers (vignette, finish) sit outside the camera.
 62. **Shared tools pick the newest launcher in the plugin cache,** and a cached
-    folder can name a version npm doesn't have;  then
+    folder can name a version npm doesn't have; `audio_on_timeline.py` then
     read an empty timeline and flagged every clip. It now falls back to a
     launcher that works; do the same in any tool that shells out to the CLI.
 
