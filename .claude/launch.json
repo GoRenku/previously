@@ -84,6 +84,20 @@
         "--no-open"
       ],
       "port": 3034
+    },
+    {
+      "name": "the-diplomat-before-s4-long",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "/Users/keremk/.claude/plugins/cache/hyperframes/hyperframes/0.10.30/skills/hyperframes/scripts/plugin-cli.mjs",
+        "preview",
+        "/Users/keremk/Projects/aitinkerbox/previously-content/videos/the-diplomat/before-s4/long",
+        "--port",
+        "3035",
+        "--foreground",
+        "--no-open"
+      ],
+      "port": 3035
     }
   ]
 }
