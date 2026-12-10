@@ -1,15 +1,20 @@
 ---
 name: show-video
-description: Make a catch-up video for a show on Previously — the long YouTube recap (16:9, 6–10 min) through storylines, script, narration, a one-minute proof at finished quality, parallel chapter builds, review in the HyperFrames preview, one render and the YouTube publish kit — with the lessons from the first film. Use when the user asks to plan, make or build a recap or catch-up video for a show or season.
+description: Make a catch-up video for a show on Previously — the long YouTube recap (16:9, about 10 min for a season; longer for a film series when the user asks) through storylines, a story-first outline, critiqued narration, a 1–1.5 minute proof at finished quality, parallel chapter builds, review in the HyperFrames preview, one render and the YouTube publish kit with three A/B thumbnails — with the lessons from every film so far (Black Doves, Severance, 3 Body Problem and its re-cut, Rings of Power, Dune, Avengers). Use when the user asks to plan, make or build a recap or catch-up video for a show or season.
 ---
 
 # Make a catch-up video
 
 The rules for how a video sounds, tells its story and looks are in the
 content repo's `videos/_channel/BIBLE.md`; the layout and gates are in
-`videos/README.md`. This skill is the order of work. The reference film is
-`videos/black-doves/before-s2/`: its `DIRECTION.md` and
-`long/compositions/ch05.html` (the approved proof) are the standard.
+`videos/README.md`. This skill is the order of work. The reference films:
+- **the story:** `videos/3-body-problem/before-s2/` (the re-cut's `OUTLINE.md`,
+  `EXPLANATION-LEDGER.md`, `script.md`) and `videos/dune/before-s3/`
+  (`OUTLINE.md`, `NARRATION-draft6.md`, after three critics);
+- **the craft:** the latest films' `DIRECTION.md`, `videos/avengers/before-s6/`
+  and `videos/dune/before-s3/`: their "The User's Words" and standing orders
+  are binding on every film; the first standard is Black Doves'
+  `long/compositions/ch05.html`.
 
 Examples here use the made-up show *Harbor Light* (see `spoiler-model`), so
 this public repo carries no real spoilers.
@@ -26,10 +31,25 @@ this public repo carries no real spoilers.
   If the show already has a `KIT.md`, start from it; if it doesn't, its
   first film creates one (step 10).
 - The show's narrator is in `_channel/voices.json` (`shows`). If the show
-  has none, pick one with the user first.
-- Check the tools: the ElevenLabs connector's `creative_*` tools (narration,
-  effects) and Fal's `submit_job` (music). If one is missing, say so before
+  has none, ask the user which voice (A1 or B1) before anything is voiced:
+  Avengers' proof went out in A1 and had to be re-voiced in B1, the woman's
+  voice the user wanted.
+- **ElevenLabs only, for narration, music and effects** (the user's order
+  since Dune): the connector's `creative_generate_speech`,
+  `creative_generate_in_flow` (`eleven_music_v2_5`, `eleven_text_to_sound_v3`)
+  and `account_get_usage`. No Fal spend. If a tool is missing, say so before
   starting; don't work around it.
+- The shared tools are in `_channel/tools/` (run them from the film folder):
+  `breathe.py` (pauses into real silence), `realign.py` and `snap_words.py`
+  (word times), `cue_sim.py` (music alike), `edge_check.py` (camera moves vs.
+  the frame), `audio_on_timeline.py` (every narration clip on the timeline),
+  `never_scan.py <show>` (the ledger's `never` terms), `frame_stability.py`
+  and `stalls.py` (flicker, jitter and frozen frames in a render),
+  `make_srt.py`, `youtube_upload.mjs`. Copy them into the film's `tools/` only
+  to change them for that film.
+- **Before any proof,** list every note in the earlier films' `DIRECTION.md`
+  ("The User's Words") and in BIBLE, and say how this film meets each. The
+  user has had to repeat notes on four films.
 - The video's position is its folder: a recap of Season 1 is `before-s2/`,
   and up next is S2E1.
 
@@ -40,34 +60,57 @@ this public repo carries no real spoilers.
 2. **Start the still hunt now,** as its own agent (brief below). The grammar
    needs about 45 scene stills for nine minutes, and the show data usually
    has a fraction of that.
-3. **G1 Story.**
+3. **G1 Story** (BIBLE, "Tell It As A Story"). Story first, then the rules.
    - Pitch three storylines in `STORYLINES.md`. Each uses a different device
      taken from the show's own world, with its first two seconds, its beats
      on the recall ladder, its look and its sound.
-   - The user picks one. Write `STORY.md`: the film in one line, the device,
-     the "Fit The Show" table (BIBLE) filled for this show, the names, the
-     chapters, and **a cost table per gate** (ElevenLabs credits left and
-     their reset date from `account_get_usage`, Fal prices from
-     `get_pricing`, Claude tokens from the last film's actuals). The user
-     wants to see costs: say the price before each paid step, and write the
-     actual into the table after each gate.
-   - Write `script.md`, citing sources per paragraph. Run an independent
-     audit agent that gets only the gated view and the script, and fix every
-     finding. Run `video-check`. The user approves the script.
+   - Write `OUTLINE.md`: the spine (whose story, what they want, what it
+     costs, what everyone else wants from them), acts defined by what happens
+     to the people, each scene's job, what's in and what's out, and the
+     narration timed at the narrator's pace.
+   - Put the storylines and the outline in **one artifact page** where the
+     user reads them and picks (letters, a recommendation, a note field that
+     reaches you). Quick frames, no polish loops.
+   - Write `STORY.md`: the film in one line, the device, the "Fit The Show"
+     table (BIBLE) filled for this show, the names, the chapters, and **a
+     cost table per gate** (ElevenLabs credits used, the month's allowance
+     and its reset date from `account_get_usage`; Claude tokens from the last
+     film's actuals). The user wants to see costs: say the price before each
+     paid step, and write the actual into the table after each gate.
+   - Write `EXPLANATION-LEDGER.md` from the gated data: every term, fact and
+     open question the next season starts from, and the concepts that must
+     be said more than once.
+   - Write `script.md` (the narration), citing sources per paragraph. Then
+     **three critique agents** in parallel (a first-time viewer, a fan, an
+     editor; BIBLE), each given only the gated view and the draft; revise and
+     run a second round if the first found real problems. Tick the ledger.
+   - Then the **facts audit**: an independent agent that gets only the gated
+     view and the script; fix every finding. Run `video-check`. The user
+     approves the script.
 4. **G2 Voice.** Narrate chapter by chapter on `eleven_v4` with the show's
-   narrator, keeping the TTS spellings in `long/assets/voice/tts-text.json`.
-   Transcribe each chapter with `--model medium.en`, and check its last word
-   ends before its audio does. The user listens.
+   narrator, keeping the TTS spellings in `long/assets/voice/tts-text.json`
+   (numbers and initials in spoken form). Transcribe each chapter with
+   `--model medium.en`, re-time the words with `realign.py` (whisper.cpp),
+   then give the narration room with `breathe.py` (+0.2 s a sentence, +0.6 s
+   a paragraph, +0.9 s a hold, each spliced into measured silence, never at
+   a transcript's word gap, which can land in speech), and `snap_words.py`.
+   Listen for clipped words at every splice. The user listens.
 5. **G3 One finished chapter (the proof).** Pick the movement with the most
-   action, about a minute. **Build nothing else until the user approves it:**
+   action, 1–1.5 minutes (the user's ask on Avengers). **Build nothing else until the user approves it:**
    every chapter costs about an hour of parallel agents, all wasted if the
    direction is wrong.
    - Prep its screen grabs: the film's grade on whole stills, never cut-outs
      (BIBLE, "The Treatment").
-   - Price, then generate its score cue, which becomes the film's theme (Fal
-     `elevenlabs/music/v2.5`, a composition plan following its beats), and
-     its effects (ElevenLabs SFX v3 on Fal, about $0.004 each). Log both in
-     `STORY.md`.
+   - Price in credits, then audition the music: three 30 s takes in
+     different worlds (`eleven_music_v2_5`), `cue_sim.py` on them. The proof's
+     cue, from the take the user likes, becomes the film's theme (a
+     composition plan following the chapter's beats). Effects:
+     `eleven_text_to_sound_v3`, about 17 credits each, levelled to −20 LUFS.
+     Log every generation in `STORY.md`.
+   - List the film's Three.js pieces and drawings. Any new one is shown first
+     as one or two quick still frames for the user's yes (BIBLE, "Concept
+     frames before any new 3D piece"); one or two approved pieces go in the
+     proof.
    - Build it completely finished, in the grammar (BIBLE, "The Grammar"):
      treated whole screen grabs, every line its own picture idea, slow pushes
      at most a third of the shots and never two in a row (count them), a new
@@ -103,15 +146,24 @@ this public repo carries no real spoilers.
      chapter's turns), levelled under the narration. A chapter gets its own
      cue only when the palette can't serve it, with the reason and price
      said first.
-   - Run the whole film's `check --json` (in the background) and
-     `video-check`, open the preview, confirm no console errors, and hand
-     the user the URL.
+   - Run the whole film's `check --json` (in the background),
+     `audio_on_timeline.py` (a stray `</div>` once dropped two chapters'
+     narration while `check` stayed green), `never_scan.py <show>` on every
+     composition, `edge_check.py`, and `video-check`. Watch for: a stretch
+     with no narration, a name cram, a tag away from its face, a picture
+     stretched past 1.2×, a missing end card. Open the preview, confirm no
+     console errors, and hand the user the URL.
 8. **G5 Delivery,** only after the user accepts the cut: render in the
-   background, then ffprobe, `audio --json`, an upload copy, and a note in
-   `STORY.md`.
+   background, then ffprobe, `audio --json`, `frame_stability.py` and
+   `stalls.py` on the master (Dune's first upload flickered and juddered in
+   every scene), blackdetect and freezedetect, an upload copy at −14 LUFS,
+   and a note in `STORY.md`.
 9. **G6 Publish.** `publish/long.md` (title, description, chapters, tags,
    settings), `publish/long.en.srt` (`_channel/tools/make_srt.py`), three
-   thumbnail takes, `video-check`. When the user says to upload, run
+   thumbnail takes for YouTube's thumbnail test (A/B), made from the show's
+   own screen grabs with the show's name biggest (BIBLE, "Thumbnails that get
+   the click"), `video-check`. After the upload, the user can ask you to set
+   the test up in YouTube Studio in their Chrome. When the user says to upload, run
    `_channel/tools/youtube_upload.mjs <folder> --dry-run`, then without
    `--dry-run` (`--thumbnail` the take they picked). It uploads as private
    and never publishes; the user reviews, adds the end screen and publishes
@@ -169,6 +221,9 @@ Shorts aren't made yet. When the first one is, write its steps here.
 - `publish/` is complete, the content repo is pushed, and no committed file
   is over 20 MB.
 - The video is in the show's `videos.json`, with `published` once it is public.
+- The outline was picked in an artifact, the narration went through the
+  critics and the facts audit, and the user approved the script before any
+  voice was generated.
 
 ## Lessons (keep this list current)
 
@@ -378,6 +433,72 @@ Shorts aren't made yet. When the first one is, write its steps here.
 41. **A builder's wait loop must not match itself.** `until ! pgrep -f
     "snapshot --at 107.95"` found its own command line and ran for three
     hours. Wait on a file, or use `pgrep -x` on a process name.
+
+**From the third film's re-cut (the science-fiction thriller, 13 minutes):**
+
+42. **Viewers judge the story, not the facts.** The published film listed
+    facts in order, with the narrator's bridges ("Meanwhile…") and no sense
+    of time; viewers said so. Five drafts then fixed proxies (banned words,
+    budgets, cut lists) and the film grew to 20¾ minutes. What worked:
+    the spine, real acts, the past told once and in order, time said out
+    loud, an explanation ledger as a checklist, repetition where it must
+    stick (BIBLE, "Tell It As A Story"). No word-ban rules.
+43. **Length is judgement.** About 10 minutes is home; a very good 13–14 a
+    stretch; growing pass after pass is not. Time the written narration
+    before quoting a length.
+44. **Proposals are quick.** Options go in one artifact page, as quick frames
+    to pick from; polish only the pick. Don't build or render a direction
+    before the user picks it.
+45. **No new 3D without a concept frame and a yes.** Two pieces built
+    unasked were thrown away as "slop". Search for a better real picture
+    first.
+46. **Pauses keep moving; held words get read.** A silence with a still
+    picture reads as buffering. Printed or typed words stay up about 1.5 s
+    after they finish (BIBLE, "Pauses in the edit").
+47. **The opening gets the most design care,** and in-world text is decoded
+    by the world itself, never overlaid (BIBLE, "Decode, never overlay").
+
+**From the fifth film (an epic, two films in one, about 16 minutes):**
+
+48. **Critics before the user.** The first narration "lacked the properly
+    crafted story telling" of the 3 Body Problem re-cut. Three critique
+    agents in two rounds fixed it before the user read it.
+49. **Vary the split layouts.** Every multi-picture shot was a vertical
+    stack, some with crops that hid what each picture was. Side by side,
+    diagonal seams, grids; each picture must read on its own.
+50. **Type never weaves.** A per-frame gate weave moved the names by
+    sub-pixels: they flickered in the preview, and the whole upload flickered
+    and juddered on YouTube (live grain, plus one frame in five held). The
+    weave moves only pictures, grain is baked into the stills, and
+    `frame_stability.py` and `stalls.py` check the master.
+51. **The key creature must be recognisable.** *Harbor Light*'s sea serpent
+    drawn as a moving swell is not the serpent: model it from the show's own
+    pictures, show it doing its story's job, and let its moment land.
+52. **Say the outcome.** "The keeper wins the duel" left the user asking
+    whether the rival died. Say it.
+53. **A stray tag can silence a chapter.** One extra `</div>` closed two
+    chapters' roots early; their narration fell off the timeline and every
+    check stayed green. `audio_on_timeline.py` catches it.
+
+**From the sixth film (a five-film franchise, about 22 minutes):**
+
+54. **Ask for the narrator before the proof.** The proof was voiced in A1
+    and the user wanted B1; the proof had to be re-voiced.
+55. **Name the people a role describes.** "The lighthouse keeper's
+    apprentice" in the narration gets "Wren Halloran" on the tag; with a big
+    cast, bring tags back now and then; never five names in four seconds.
+56. **Splice pauses in measured silence.** Pauses cut at the transcript's
+    word gaps clipped words all through the first cut ("cut-offs in the
+    narration"). `realign.py` (whisper.cpp) re-times the words, `breathe.py`
+    splices into real silence with fades, and every splice is listened to.
+57. **A real picture beats a weak model.** The 3D gauntlet read as a toy and
+    the drawn glove as "very low quality"; the film's own still of the glove
+    replaced both.
+58. **Check the ending exists.** The first cut ended without the end card.
+59. **Rough cost of a 22-minute film:** about 25,800 ElevenLabs credits
+    (proof 5,931; narration 14,541; a five-mood palette 4,500; 77 effects
+    about 1,300), nothing on Fal; ten chapter builders about 2.8 M tokens;
+    the proof about 1.3 M; render 27 minutes (about 1.2× real time).
 
 **Next film:** append your lessons here. If a rule turned out wrong, change
 the rule in `BIBLE.md`, not just the film.
