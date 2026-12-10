@@ -58,9 +58,11 @@ async function catalog(store: ContentStore): Promise<CatalogShow[]> {
     const aired = d.meta.seasons.filter((x) => x.status !== 'upcoming' && x.premiered);
     const latest = aired[aired.length - 1];
     const upcoming = d.meta.seasons.find((x) => x.status === 'upcoming');
+    const uncovered = d.meta.seasons.find((x) => x.covered === false);
     const fresh = latest?.premiered && Date.now() - Date.parse(latest.premiered) < 60 * DAY;
     const u = units(d.meta);
-    const hook = fresh ? `${u.season(latest.number)} just landed — catch up on everything before it.`
+    const hook = uncovered ? `${u.season(uncovered.number)} is out — catch up on everything before it.`
+      : fresh ? `${u.season(latest.number)} just landed — catch up on everything before it.`
       : upcoming ? `${u.season(upcoming.number)} is on the way — refresh before it lands.` : u.films ? 'Every film, recapped without spoilers.' : 'Every season, recapped without spoilers.';
     return {
       ...s, poster: d.meta.images.poster.url, latestPremiere: latest?.premiered, hook, premise: d.meta.premise, backdrop: d.meta.images.backdrop.url, tagline: d.meta.tagline,

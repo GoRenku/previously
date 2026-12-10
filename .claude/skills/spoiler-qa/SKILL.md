@@ -59,6 +59,9 @@ Give a new agent the spoiler-model skill, `reveals.json` and the data files, and
 
 - **Groups and statuses at their own episode.** A group change one episode before the reveal (the islanders moved into "The Guild" at S1E5 when S1E6 reveals it) shows on every card, and no term check sees it.
 - **Season posters** (`show.json` → `seasons[].poster`) at their season's first position: a character poster can show a guise revealed later that season.
+- **Whatever sits next to an open question.** At each position, read every text visible beside an open question (explainers, facts, chapter summaries) as a possible answer: an explainer one episode early gave a character's motive while the question "Why would she…?" was still open on the same page.
+- **Derived memberships, per position.** `visible-at` lists each storyline's and world entry's members; for every member, check the episode where the show first ties them to it. A fact naming a static-list person ("the adviser suggests bombing the mercenaries") makes them a *member* of the mercenaries years before their tie is revealed.
+- **Paraphrases of each reveal, then into the ledger.** For every reveal, write down how a writer would say it without its terms ("married only in public" for a secret divorce, "the weapon is already gone" for a theft) and search for them. Add the ones that fit as terms, so the scans guard them from now on.
 
 **For a long show, split the audit by season range** and run the auditors in parallel (Rings of Power: one for S1–S2 positions, one for the just-aired season plus anything that leaks it into earlier positions). Each wrote its report to `_research/audit-<range>.md` and edited nothing; the orchestrator updated the ledger and sent each writer the findings for its own files.
 

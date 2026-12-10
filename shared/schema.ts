@@ -198,6 +198,12 @@ export interface Season {
   /** A film series' film title ("Dune: Part Two"), shown wherever a series would say "Season 2". */
   title?: string;
   status: 'aired' | 'airing' | 'upcoming';
+  /**
+   * `false` for a season that has aired but that Previously doesn't recap yet (The Diplomat's
+   * Season 4 while only 1–3 are covered). It holds no episodes, so the gate treats it like an
+   * upcoming season; only the words change ("not covered yet", "Starting Season 4").
+   */
+  covered?: boolean;
   year?: number;
   premiered?: string;
   episodeCount?: number;
@@ -240,6 +246,7 @@ export interface Reveal {
   terms: string[]; // distinctive strings that must not appear in anything visible before `at` (matched as whole words, case-insensitive; ids are matched by slug)
   sources: string[]; // URLs or "Wikipedia: <article> §<episode>" that place it in this episode
   note?: string; // disagreements between sources, why this episode was chosen
+  notAfter?: string[]; // words that, right before a term, make it an earlier phrase ("Vice" before "President Penn")
 }
 export interface RevealLedger {
   reveals: Reveal[];

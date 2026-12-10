@@ -23,6 +23,16 @@ export function Episodes() {
       <p className="page-sub">Full recaps for everything you've watched. Later {u.many} stay sealed{u.films ? '' : ' — even their titles'}. <button className="linkbtn" style={{ marginTop: 0 }} onClick={openPicker}>Change where you are</button></p>
       {seasons.map((s) => {
         const eps = view.episodes.filter((e) => e.season === s.number);
+        // Aired but not recapped here yet: shown like an upcoming season, with its own words.
+        if (s.covered === false) return (
+          <section key={s.number} className="season-block">
+            <div className="season-head">
+              <h2 className="display">{u.season(s.number)}</h2>
+              <span className="kicker">{s.year ? `${s.year} · ` : ''}Not covered yet</span>
+            </div>
+            <div className="ep-card" style={{ maxWidth: 420 }}><div className="ph"><Locked motif={theme.motif} label={`${u.season(s.number)} — not covered yet`} seed={s.number} /></div></div>
+          </section>
+        );
         return (
           <section key={s.number} className="season-block">
             <div className="season-head">

@@ -159,11 +159,15 @@ const checkBeats = (beats, where) => {
     if (b.supersededAt && ord(b.supersededAt) <= ord(b.at)) err(`${where}.beats[${i}]: supersededAt must be after at`);
   });
 };
+const STORY_KINDS = new Set(['main', 'subplot', 'mystery', 'relationship']);
+const WORLD_KINDS = new Set(['location', 'organization', 'concept', 'object', 'event']);
 storylines.forEach((s) => {
+  if (s.kind !== undefined && !STORY_KINDS.has(s.kind)) err(`storyline ${s.id}: kind must be one of ${[...STORY_KINDS].join(', ')}`);
   checkGated(s.stakes, `storyline ${s.id}.stakes`, { required: false });
   checkBeats(s.beats, `storyline ${s.id}`);
 });
 world.forEach((x) => {
+  if (!WORLD_KINDS.has(x.kind)) err(`world ${x.id}: kind must be one of ${[...WORLD_KINDS].join(', ')}`);
   checkGated(x.explainer, `world ${x.id}.explainer`, { required: false });
   (x.characters || []).forEach((id) => { if (!charIds.has(id)) err(`world ${x.id}: unknown character ${id}`); });
   (x.storylines || []).forEach((id) => { if (storylines.length && !storyIds.has(id)) err(`world ${x.id}: unknown storyline ${id}`); });

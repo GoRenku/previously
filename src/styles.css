@@ -173,6 +173,10 @@ img { display: block; max-width: 100%; }
 .show-hero-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in oklab, var(--terminal) 92%, transparent) 0%, color-mix(in oklab, var(--terminal) 40%, transparent) 55%, transparent 100%); }
 @keyframes drift { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.1) translate(-1.5%, -1%); } }
 .show-hero .wrap { width: 100%; padding-top: 120px; padding-bottom: 36px; }
+/* the show's wordmark: invert turns black-on-white art white, screen drops a black field */
+.hero-logo { display: block; width: auto; max-width: 100%; }
+.hero-logo.invert { filter: invert(1); mix-blend-mode: screen; }
+.hero-logo.screen { mix-blend-mode: screen; }
 .show-hero h1 { font-size: clamp(52px, 9vw, 112px); }
 /* A phone: an expanded display face (Avengers' Archivo at 125%) ran past the edge at 52 px. */
 @media (max-width: 520px) { .show-hero h1 { font-size: clamp(36px, 11.5vw, 52px); } .show-hero .kicker { white-space: normal; } .show-hero .meta .sep { display: none; } .show-hero .meta { gap: 4px 14px; } }

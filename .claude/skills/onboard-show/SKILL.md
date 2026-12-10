@@ -195,4 +195,22 @@ That last request is how the skills improve.
     | 2 auditors in parallel | ~8–10 min, then ~5 min of fixes (one agent) |
     | **Total, end to end** | **~1.5 h** for the re-cut, plus orchestration |
 
+**From The Diplomat (show 7).** Three seasons and 22 episodes onboarded for a "before Season 4" recap, eight weeks after Season 4 came out: Season 4 is aired but deliberately not covered.
+
+58. **"Aired but not covered" is its own state.** `seasons[].covered: false` in `show.json` (no episodes in the data) gates that season exactly like an upcoming one, but the words change: the picker offers "Starting Season 4 · I finished Season 3", the Episodes page shows a locked "Not covered yet" season, the position pill and the home-page hook say so too. Use it whenever you onboard only the seasons before the latest one, and keep every Season 4 source out of research.
+59. **A title change hides inside the old title.** "Vice President Harlow" contains the later reveal "President Harlow", so whole-word matching flagged every honest early mention. The reveal now takes `notAfter: ["Vice"]` (`scripts/ledger.mjs`), which skips a term right after one of those words. Look for this whenever a promotion, a marriage name or a rank change is a reveal.
+60. **Paraphrases leaked where terms didn't.** All four automated checks passed; the two auditors then found six real leaks, and every one was a rewording or a structural link: "married to him only in public" a position before the secret divorce, "by the finale he has married someone else" in an answer four positions early, a motive in an explainer next to the open question it answers, a stranger filed under the spy's storyline, a static-list member named in an early fact, and a season recap that put a side character "on the trail" of the attack she later confesses to. Adding the auditors' paraphrases to the ledger caught exactly the two text leaks, which is why `spoiler-qa` now asks the auditor for paraphrase terms per reveal.
+61. **TVmaze credits also give surnames and pronouns the show never says.** A chief of staff's surname came only from the credits, and a minor character's pronoun only from the actor's billing. Both went: she is "Nora", and the other character is written without pronouns.
+62. **Brief vocabularies must be the schema's.** The brief used storyline kinds ("political", "operation") and world kinds ("place", "organisation") the schema doesn't have, and the validator didn't check kinds. It does now.
+63. **A design change can strip a show page's CSS.** The home-page redesign deleted the old stylesheet's `.hero-logo` rules, so every wordmark with `screen` or `invert` showed its black or white box on the show page, live, for weeks. The browser review caught it on the next new show. When deleting a page's CSS, search the other pages for each class first.
+64. **Rough cost for 22 episodes over three seasons:**
+
+    | Step | Wall time |
+    |---|---|
+    | Research | ~30 min |
+    | 4 writers in parallel | 16–19 min |
+    | Theme, catalog and the `covered: false` code, in parallel | ~30 min |
+    | 2 auditors in parallel | 8–10 min, then one agent for fixes |
+    | **Total, end to end** | **~2 h**, plus orchestration |
+
 **Next show:** append your lessons here. If a check missed something, change a check or the gate, not just the data.

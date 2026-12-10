@@ -64,9 +64,9 @@ export function positionFromNextUp(episodes: Episode[], meta: ShowMeta, nextUp: 
   if (idx === -1) {
     // Past the last aired episode → caught up, waiting for the next season.
     const last = sorted[sorted.length - 1];
-    const upcoming = meta.seasons.find((s) => s.status === 'upcoming');
+    const upcoming = meta.seasons.find((s) => s.status === 'upcoming' || s.covered === false);
     const u = units(meta);
-    const soon = u.films ? 'not yet released' : 'not yet aired';
+    const soon = upcoming?.covered === false ? 'not covered yet' : u.films ? 'not yet released' : 'not yet aired';
     return { through: last.code, nextUp: null, nextUpLabel: upcoming ? `${u.season(upcoming.number)} (${soon})` : 'All caught up' };
   }
   const through = idx === 0 ? 'S0E0' : sorted[idx - 1].code;

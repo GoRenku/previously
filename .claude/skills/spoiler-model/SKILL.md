@@ -67,6 +67,7 @@ None of these are spoiler-safe. Use them for facts, never for structure or timin
 - **Short terms ("Ada", "Tom", "Reyes") also hit ids** that contain them as a segment, so prefer full names.
 - **Episode titles count one episode early.** The next episode's title shows as a teaser. If a title contains a reveal term ("Ada's Lantern"), the reveal's `at` can be no later than the episode before it.
 - **A title can be the very word its episode coins.** Say S1E9 is called "Lamplighter" and only S1E9 explains what a lamplighter is. Split it: a guard reveal on the bare word at S1E8 (the teaser's position, so nothing earlier uses it) and a separate reveal at S1E9 for what it means, with the longer phrases as its terms. The S1E9 logline, visible at S1E8, must not explain the word.
+- **A title change hides inside the older title.** When the deputy becomes the leader, the later term "President Ada" also matches the earlier, true "Vice President Ada". Give that reveal `"notAfter": ["Vice"]`: a listed word right before a term stops the match. Without it writers twist their prose around the check.
 - **Terms catch names, not paraphrased twists.** "Ada is alive" can be written a hundred ways. The independent audit in `spoiler-qa` reads each position against the ledger's `what` for exactly this.
 
 ## Names and display

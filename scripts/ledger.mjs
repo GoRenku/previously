@@ -24,12 +24,19 @@ export function readLedger(showId) {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 }
 
-/** One check per term: `{ id, at, term, re, slug }`. `never` terms get id 'never'. */
+/**
+ * One check per term: `{ id, at, term, re, slug }`. `never` terms get id 'never'.
+ * A reveal's `notAfter` words stop a match when one of them comes right before the term, so
+ * "President Penn" (a later reveal) doesn't fire inside "Vice President Penn" (an earlier fact).
+ */
 export function ledgerChecks(ledger) {
   return [
-    ...ledger.reveals.flatMap((r) => r.terms.map((t) => ({ id: r.id, at: r.at, term: t }))),
+    ...ledger.reveals.flatMap((r) => r.terms.map((t) => ({ id: r.id, at: r.at, term: t, notAfter: r.notAfter }))),
     ...(ledger.never ?? []).map((t) => ({ id: 'never', at: NEVER_AT, term: t })),
-  ].map((c) => ({ ...c, re: new RegExp(`(^|[^\\p{L}\\p{N}])${termPattern(c.term)}($|[^\\p{L}\\p{N}])`, 'iu'), slug: slug(c.term) }));
+  ].map((c) => {
+    const guard = c.notAfter?.length ? `(?<!(?:${c.notAfter.map(termPattern).join('|')})[\\s\\u00a0-]+)` : '';
+    return { ...c, re: new RegExp(`(^|[^\\p{L}\\p{N}])${guard}${termPattern(c.term)}($|[^\\p{L}\\p{N}])`, 'iu'), slug: slug(c.term) };
+  });
 }
 
 /** Does `text` mention the check's term? Id-like strings match by slug segments, prose by word. */

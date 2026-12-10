@@ -300,8 +300,11 @@ export function PositionPicker({ view, current, onPick, onClose, motif, kicker }
   view: GatedShow; current: string | null; onPick: (next: string) => void; onClose?: () => void; motif: Motif; kicker: string;
 }) {
   const seasons = view.meta.seasons;
-  const aired = seasons.filter((s) => s.status !== 'upcoming');
-  const upcoming = seasons.find((s) => s.status === 'upcoming');
+  // A season with no episodes here: not yet aired, or aired but not covered yet.
+  const pending = (s: { status: string; covered?: boolean }) => s.status === 'upcoming' || s.covered === false;
+  const aired = seasons.filter((s) => !pending(s));
+  const upcoming = seasons.find(pending);
+  const uncovered = upcoming?.covered === false;
   const [sel, setSel] = useState<string>(current ?? (aired.length > 1 ? `S${aired.length}E1` : 'S1E1'));
   const selSeason = Number(/^S(\d+)/.exec(sel)?.[1] ?? 1);
   const [tab, setTab] = useState(Math.min(selSeason, aired.length || 1));
@@ -320,12 +323,16 @@ export function PositionPicker({ view, current, onPick, onClose, motif, kicker }
   const through = idx === -1 ? allEps[allEps.length - 1] : idx === 0 ? null : allEps[idx - 1];
   const u = units(view.meta);
   const summary = idx === -1
-    ? <>You've {u.films ? 'seen' : 'watched'} <b>everything {u.films ? "that's out" : 'that has aired'}</b>. We'll recap all {allEps.length} {u.many}.</>
+    ? uncovered
+      ? <>You've watched <b>everything before {u.season(upcoming!.number)}</b>. We'll recap all {allEps.length} {u.many}.</>
+      : <>You've {u.films ? 'seen' : 'watched'} <b>everything {u.films ? "that's out" : 'that has aired'}</b>. We'll recap all {allEps.length} {u.many}.</>
     : through ? <>You've watched through <b>{fmt(through.code)}</b>. Nothing from <b>{fmt(sel)}</b> onward will be shown.</>
       : <>You haven't started yet — we'll keep it to the premise.</>;
 
   const quick = [
-    upcoming
+    uncovered
+      ? { code: `S${upcoming!.number}E1`, t: `Starting ${u.season(upcoming!.number)}`, s: `I finished ${u.season(upcoming!.number - 1)}` }
+      : upcoming
       ? { code: `S${upcoming.number}E1`, t: `Waiting for ${u.films ? u.short(upcoming.number) : `Season ${upcoming.number}`}`, s: u.films ? 'I’ve seen every film so far' : 'I’ve watched everything so far' }
       : { code: `S${aired.length + 1}E1`, t: 'All caught up', s: 'I’ve watched everything that’s out' },
     ...aired.slice(1).reverse().map((s) => (u.films
