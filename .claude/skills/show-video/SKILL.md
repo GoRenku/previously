@@ -45,6 +45,7 @@ this public repo carries no real spoilers.
   the frame), `audio_on_timeline.py` (every narration clip on the timeline),
   `never_scan.py <show>` (the ledger's `never` terms), `frame_stability.py`
   and `stalls.py` (flicker, jitter and frozen frames in a render),
+  `board_probe.mjs` (3D cards the frame edge cuts while the camera holds),
   `make_srt.py`, `youtube_upload.mjs`. Copy them into the film's `tools/` only
   to change them for that film.
 - **Before any proof,** list every note in the earlier films' `DIRECTION.md`
@@ -518,6 +519,29 @@ Shorts aren't made yet. When the first one is, write its steps here.
     folder can name a version npm doesn't have; `audio_on_timeline.py` then
     read an empty timeline and flagged every clip. It now falls back to a
     launcher that works; do the same in any tool that shells out to the CLI.
+
+**From the political thriller's first cut (the user's review):**
+
+63. **A 3D piece the user calls "a toy" is usually lens and light, not
+    modelling.** *Harbor Light*'s lighthouse at fov 20 with a shallow focus
+    would read as a model on a desk. Big things: no depth of field, a wider
+    lens close enough to fill the frame, hundreds of small lights for scale,
+    a night that isn't black (a sky as the environment map), and an
+    explosion in stages (core, flash, a column of lobes, a second burst,
+    debris). Then check every camera for a low light glinting on water: bloom
+    makes it a second sun.
+64. **Photo cards on a 3D table need three guards:** a stacked height so no
+    card passes through another; the flip's edge box at the pivot, not
+    coplanar with the face (it flickered across the stamp); and
+    `_channel/tools/board_probe.mjs`, which reports every card the frame
+    edge cuts while the camera holds. Snapshot the closes too short for it.
+    A card laid across another goes over its corner, so both faces and both
+    names read.
+65. **One map, one region.** A route drawn on a table map built for
+    another region looks like that region mislabelled. Build the route its own
+    map (Natural Earth 10m, cut to the route's extent).
+66. **Space Catmull-Rom camera keys evenly.** A key 0.15 s from its
+    neighbour beside a 1.6 s gap overshot and dipped the camera.
 
 **Next film:** append your lessons here. If a rule turned out wrong, change
 the rule in `BIBLE.md`, not just the film.
