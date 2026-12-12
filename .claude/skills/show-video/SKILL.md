@@ -588,9 +588,11 @@ Artifact, agree the script, then voice. Build from the show's folder with its
 70. **Glass, water, anything clear: path trace it.** One ray a pixel a pass,
     each with its own place in the pixel, on the lens and in the frame's
     time, then the denoiser that ships inside Blender, then a clip
-    (`short-filmbook-the-voice/tools/bake_glass.mjs`, `glass_finish.py`). Ten
-    passes are enough; about 20 s a frame on an M2, so start it in the
-    background and lay out the rest over stand-in stills. Draw in strips: one
+    (`short-filmbook-the-voice/tools/bake_glass.mjs`, `glass_finish.py`). Four
+    passes look the same as ten once denoised (7 s a frame against 20 on an
+    M2): find the fewest that match on one still, and tell the user the
+    total time, **before** starting a long bake. Run it in the background
+    and lay out the rest over stand-in stills. Draw in strips: one
     long draw loses the GPU. Clear water shows only what it mirrors: give it
     something bright with lines in it.
 71. **Find the film's own object for the idea before inventing one.** The
