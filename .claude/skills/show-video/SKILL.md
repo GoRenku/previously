@@ -46,8 +46,13 @@ this public repo carries no real spoilers.
   `never_scan.py <show>` (the ledger's `never` terms), `frame_stability.py`
   and `stalls.py` (flicker, jitter and frozen frames in a render),
   `board_probe.mjs` (3D cards the frame edge cuts while the camera holds),
+  `bake_3d.mjs` (a 3D shot too slow for the preview, pre-drawn at full quality),
   `make_srt.py`, `youtube_upload.mjs`. Copy them into the film's `tools/` only
   to change them for that film.
+- **Every 3D layer is antialiased and full size, in the preview as well as
+  the render** (BIBLE, "Antialias Every 3D Layer"; the user has reported
+  jagged edges on two films). This holds for long films and Shorts, and for
+  any model copied from an earlier film: check its `LIVE` settings first.
 - **Before any proof,** list every note in the earlier films' `DIRECTION.md`
   ("The User's Words") and in BIBLE, and say how this film meets each. The
   user has had to repeat notes on four films.
@@ -425,7 +430,7 @@ Shorts aren't made yet. When the first one is, write its steps here.
     drawn on it, every name whole and in frame when said.
 39. **A heavy film can't be reviewed in the preview.** A 3D plate across the
     film and full-size stills made the preview freeze. A light live mode (the
-    render flag), preview proxies, and a draft review render sent as an MP4
+    render flag; never by dropping antialiasing or size, lesson 67), preview proxies, and a draft review render sent as an MP4
     are in BIBLE, "Production Notes". Proof chapters go out as a 720p cut
     under 30 MB so they reach the user's phone.
 40. **Measure the music for drones.** A bed that was 94% one low note (83 Hz)
@@ -542,6 +547,22 @@ Shorts aren't made yet. When the first one is, write its steps here.
     map (Natural Earth 10m, cut to the route's extent).
 66. **Space Catmull-Rom camera keys evenly.** A key 0.15 s from its
     neighbour beside a 1.6 s gap overshot and dipped the camera.
+
+**From the Dune Shorts (Filmbook, gom jabbar):**
+
+67. **Jagged 3D came back because the notes allowed it.** The light preview
+    mode said "half resolution without MSAA", and copied models carried it
+    on. Mesh scenes: `samples: 4` and SMAA, live too. Ray-marched scenes:
+    redraw the edge pixels with 16 rays (`aa-share.js`), since MSAA does
+    nothing for them. Too slow: bake the shot (`bake_3d.mjs`), never lower it.
+    When a user's note traces to a rule here, fix the rule, not just the film.
+68. **A 3D close-up must show what it belongs to.** A needle alone over an
+    empty box read as nothing; the same needle at the boy's neck, with one
+    action per phrase, reads at once. Test a still with the sound off.
+69. **A photo behind a 3D object, as one picture:** the film's own still, its
+    object painted out, thrown out of focus, drawn inside the shader so one
+    grade covers both. Undo the finish's tone curve on it, or its darks
+    crush. Out of focus is the one case where a still may pass 1.2×.
 
 **Next film:** append your lessons here. If a rule turned out wrong, change
 the rule in `BIBLE.md`, not just the film.
