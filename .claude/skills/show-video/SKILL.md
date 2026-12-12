@@ -189,7 +189,28 @@ this public repo carries no real spoilers.
     `BIBLE.md` (concrete, private) and below (made-up examples). Commit and
     push the content repo as you go.
 
-Shorts aren't made yet. When the first one is, write its steps here.
+**Shorts** (9:16, under 60 s; Dune's are the reference: `videos/dune/before-s3/
+SHORTS.md`, `short-both-films/`, `short-filmbook-*/`). Offer options in an
+Artifact, agree the script, then voice. Build from the show's folder with its
+`tools/` (copy them for a new show):
+
+1. `snap_short.py <short>`: word times, corrected from the take's silences.
+2. `bake_short.py <short>`: grade the stills (a list per Short). Only an
+   original about 1600 px tall or more fills the frame; a 1920×804 still is a
+   panel at most 964 px high.
+3. Write `<short>/tools/shots.py`, then `short_story.py <short>`. It refuses
+   gaps, enlargement over 1.2×, short tags and unsafe positions.
+4. `short_crops.py <short> OUT.jpg`: look at every crop before anything else.
+   Faces above the captions (y 1080 to 1248). Vary the layouts: full frame,
+   slanted seams, a pan from one face to another, 3D; not a stack of halves.
+5. `short_captions.py <short>`; `LOW` in `shots.py` moves them off a mouth.
+6. One object from the film in 3D, redrawn, doing what the line says. Then the
+   sound, the end card, `hyperframes check`, snapshots, a draft render, and
+   the user's review in the preview.
+7. On approval: the delivery render, the kit in `publish/`, and, on the user's
+   word, `youtube_upload.mjs --kit <short>` (private). Set the thumbnail
+   (frame 0) and Related video in Studio **after processing ends**: a
+   thumbnail saved earlier is replaced by YouTube's own frame. Reload to check.
 
 ### Briefs (keep them this short)
 
@@ -563,6 +584,18 @@ Shorts aren't made yet. When the first one is, write its steps here.
     object painted out, thrown out of focus, drawn inside the shader so one
     grade covers both. Undo the finish's tone curve on it, or its darks
     crush. Out of focus is the one case where a still may pass 1.2×.
+
+70. **Glass, water, anything clear: path trace it.** One ray a pixel a pass,
+    each with its own place in the pixel, on the lens and in the frame's
+    time, then the denoiser that ships inside Blender, then a clip
+    (`short-filmbook-the-voice/tools/bake_glass.mjs`, `glass_finish.py`). Ten
+    passes are enough; about 20 s a frame on an M2, so start it in the
+    background and lay out the rest over stand-in stills. Draw in strips: one
+    long draw loses the GPU. Clear water shows only what it mirrors: give it
+    something bright with lines in it.
+71. **Find the film's own object for the idea before inventing one.** The
+    Voice lesson has a glass of water on the table; its still gave the model,
+    the light and the meaning.
 
 **Next film:** append your lessons here. If a rule turned out wrong, change
 the rule in `BIBLE.md`, not just the film.
