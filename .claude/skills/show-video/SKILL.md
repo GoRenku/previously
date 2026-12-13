@@ -603,6 +603,13 @@ Artifact, agree the script, then voice. Build from the show's folder with its
     picture.** A green-lit face over a glass, headed "Filmbook · Entry", was
     Dune to nobody but us. Look at the cover at feed size as a stranger
     would, before building the rest. No in-house series labels anywhere.
+73. **Lines of light need a dark world and thin cores.** Drawn thick over a
+    half-lit ground, the branching futures were one glowing blob. Cores about
+    3 px, a faint halo, the ground at half its light, and the one line that
+    matters about 1.5 times as wide as the rest: then it read at a glance.
+74. **Run `never_scan.py` on the tags too, at the first draft.** A still's file
+    name can hold a name the story never says (the daughter in Dune); the tag
+    copied it. Check how the long film labels a face before tagging it.
 
 **Next film:** append your lessons here. If a rule turned out wrong, change
 the rule in `BIBLE.md`, not just the film.
