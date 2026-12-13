@@ -599,5 +599,10 @@ Artifact, agree the script, then voice. Build from the show's folder with its
     Voice lesson has a glass of water on the table; its still gave the model,
     the light and the meaning.
 
+72. **A Short's cover says the film's name, biggest, over its most familiar
+    picture.** A green-lit face over a glass, headed "Filmbook · Entry", was
+    Dune to nobody but us. Look at the cover at feed size as a stranger
+    would, before building the rest. No in-house series labels anywhere.
+
 **Next film:** append your lessons here. If a rule turned out wrong, change
 the rule in `BIBLE.md`, not just the film.
