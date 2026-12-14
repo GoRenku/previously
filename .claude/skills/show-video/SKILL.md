@@ -197,7 +197,7 @@ Artifact, agree the script, then voice. Build from the show's folder with its
 1. `snap_short.py <short>`: word times, corrected from the take's silences.
 2. `bake_short.py <short>`: grade the stills (a list per Short). Only an
    original about 1600 px tall or more fills the frame; a 1920×804 still is a
-   panel at most 964 px high.
+   panel at most 964 px high. Never the script's `extend` (a blurred mirror).
 3. Write `<short>/tools/shots.py`, then `short_story.py <short>`. It refuses
    gaps, enlargement over 1.2×, short tags and unsafe positions.
 4. `short_crops.py <short> OUT.jpg`: look at every crop before anything else.
@@ -610,6 +610,15 @@ Artifact, agree the script, then voice. Build from the show's folder with its
 74. **Run `never_scan.py` on the tags too, at the first draft.** A still's file
     name can hold a name the story never says (the daughter in Dune); the tag
     copied it. Check how the long film labels a face before tagging it.
+
+75. **One picture, one shot; and never fill a frame with a blurred mirror of
+    itself.** A Short was sent back because one still came up four times, one
+    crop had no head, and nine of its shots were filled out with the same
+    reflection. A still too short for 9:16 is a panel in a layout, or the
+    reason to hunt for a taller one (official posters, the effects house's own
+    article, a magazine's exclusive). `short_story.py` now prints every
+    repeated picture. Look at what is unused in `incoming/` first: 22 large
+    stills were sitting there.
 
 **Next film:** append your lessons here. If a rule turned out wrong, change
 the rule in `BIBLE.md`, not just the film.
