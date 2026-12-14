@@ -211,6 +211,8 @@ Artifact, agree the script, then voice. Build from the show's folder with its
    word, `youtube_upload.mjs --kit <short>` (private). Set the thumbnail
    (frame 0) and Related video in Studio **after processing ends**: a
    thumbnail saved earlier is replaced by YouTube's own frame. Reload to check.
+   Open the Short from the channel's own Shorts list, not by its address: the
+   address can open under the personal account, whose Related video picker is empty.
 
 ### Briefs (keep them this short)
 
