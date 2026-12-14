@@ -620,5 +620,11 @@ Artifact, agree the script, then voice. Build from the show's folder with its
     repeated picture. Look at what is unused in `incoming/` first: 22 large
     stills were sitting there.
 
+76. **A name tag points at its person:** the dot on their collar, shoulder or
+    jaw, the line leading out to the name over the empty side. A dot in empty
+    space with the name nearer the face is backwards. In `shots.py`, `x, y` is
+    the dot; `rev=True` puts the name on its left. `short_crops.py` draws dot,
+    line and name: look at them at the start and the end of the move.
+
 **Next film:** append your lessons here. If a rule turned out wrong, change
 the rule in `BIBLE.md`, not just the film.
