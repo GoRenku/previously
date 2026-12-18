@@ -628,5 +628,14 @@ Artifact, agree the script, then voice. Build from the show's folder with its
     the dot; `rev=True` puts the name on its left. `short_crops.py` draws dot,
     line and name: look at them at the start and the end of the move.
 
+77. **A Short starts talking at once.** Four Shorts opened on "Previously…
+    on <Show>" over the cover: 2 s of a still before the story, and the user
+    said people swipe away. Now the narration starts at 0.6 s, the cover moves
+    from frame 1 on a whoosh, and its question stays up, above the captions,
+    while the first line plays (`NARR_AT, IDENT = 0.6, False` and
+    `CAPTIONS_FROM` in `shots.py`; `short_captions.py` reads both). Frame 0 is
+    still the clean cover for the thumbnail. "Previously…" lives on the end
+    card.
+
 **Next film:** append your lessons here. If a rule turned out wrong, change
 the rule in `BIBLE.md`, not just the film.
