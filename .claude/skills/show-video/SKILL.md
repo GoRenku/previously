@@ -208,9 +208,11 @@ Artifact, agree the script, then voice. Build from the show's folder with its
    sound, the end card, `hyperframes check`, snapshots, a draft render, and
    the user's review in the preview.
 7. On approval: the delivery render, the kit in `publish/`, and, on the user's
-   word, `youtube_upload.mjs --kit <short>` (private). Set the thumbnail
-   (frame 0) and Related video in Studio **after processing ends**: a
-   thumbnail saved earlier is replaced by YouTube's own frame. Reload to check.
+   word, `youtube_upload.mjs --kit <short>` (private). Then, **without
+   asking** (the upload's yes covers it), set the thumbnail (frame 0) and
+   Related video in Studio in the owner's own Chrome (Claude in Chrome, not
+   the app's browser pane) **after processing ends**: a thumbnail saved
+   earlier is replaced by YouTube's own frame. Reload to check.
    Open the Short from the channel's own Shorts list, not by its address: the
    address can open under the personal account, whose Related video picker is empty.
 
